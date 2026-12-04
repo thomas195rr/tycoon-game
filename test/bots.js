@@ -101,10 +101,11 @@ module.exports = function makeBots(TG) {
     if (b.stock && g.cash > 15000 && TG.ST.cap(b) < Math.min(lc.demand || 0, lc.cap || 0) * 1.1) TG.ST.addStorage(g, b, Math.min(lc.demand, lc.cap) * 1.1);
     if (lc.limit === 'support' && lc.demand > lc.cap * 1.1 && g.cash > 20000) { const sr = Object.keys(d.roles).find((r) => d.roles[r].support); if (sr) hireBest(g, b, sr); }
     if (b.ads.budget === 0 && p3 > 0 && b.rep < 60 && ['service', 'franchise'].includes(d.model)) b.ads.budget = Math.round(Math.min(3000, Math.max(300, (b.revAvg || 0) * 0.03)));
+    if (b.tech && b.tech.phase === 'live' && g.cash > 80000) { if (b.ads.budget < 5000) b.ads.budget = 7000; if (b.side && (b.side.lv || 0) < 2) b.side.lv = 2; }
     // model specific
     if (b.brand) { const s = b.brand; const avgO = s.avgOrders || s.lastOrders || 400; const pipe = s.stock + U.sum(s.incoming, (x) => x.units); const want = Math.max(TG.CONFIG.businesses.brand.brand.minBatch, Math.round(avgO * 3.5)); if (pipe < avgO * 3.2) TG.M.brandOrder(g, b, want, false); if (b.ads.budget < 4000) b.ads.budget = 4000; }
     if (b.proj) for (const kind of ['excavator', 'crane']) { const need = U.sum(b.proj.active, (p) => (kind === 'excavator' ? p.heavy : p.crane) || 0); const have = b.equip.filter((x) => x.type === kind && !x.broken).length; if (need > have) TG.E.buy(g, b, kind, 'standard', { leased: g.cash < TG.E.price(g, b, kind, 'standard') * 4 }); }
-    if (b.proj) { const need = Math.max(6, Math.ceil(U.sum(b.proj.active, (p) => p.crew))); const lab = b.staff.filter((e) => e.role === 'laborer'); if (lab.length > need * 1.3 + 2) { for (const e of lab.slice(0, lab.length - need)) TG.S.fire(g, b, e.id, 'no work'); TG.D.syncTargets(b); } }
+    if (b.proj) { const extra = b.side && b.side.lv >= 2 ? 3 : 0; const need = Math.max(6, Math.ceil(U.sum(b.proj.active, (p) => p.crew))) + extra; const lab = b.staff.filter((e) => e.role === 'laborer'); if (lab.length > need * 1.3 + 2) { for (const e of lab.slice(0, lab.length - need)) TG.S.fire(g, b, e.id, 'no work'); TG.D.syncTargets(b); } if (extra && lab.length < need && g.cash > 40000) hireBest(g, b, 'laborer'); }
     if (b.proj) { const crew = TG.M.models.projects.crew(b, TG.B.ctx(g, b)); let need = U.sum(b.proj.active, (p) => p.crew); for (const o of b.proj.offers.slice()) { if (need + o.crew > crew * 1.3 || (o.bond && !b.fixes.bonds)) continue; const r = TG.M.bid(g, b, o.id, 'normal'); if (r.won) need += o.crew; } }
     if (b.fr) for (const a of b.fr.apps.slice()) { if (a.signal > 0.55 && g.cash > 50000) TG.M.franchiseApprove(g, b, a.id); else TG.M.franchiseReject(g, b, a.id); }
     if (b.farm && b.farm.sellPolicy !== 'auto') b.farm.sellPolicy = 'auto';
@@ -145,6 +146,7 @@ module.exports = function makeBots(TG) {
     const crit = d.equip.find((x) => x.critical);
     if (crit && rnd() < 0.3) TG.E.buy(g, b, crit.id, 'premium', { leased: rnd() < 0.5 });
     if (rnd() < 0.3) for (const n of TG.M.needs(g, b).staff) hireBest(g, b, n.role);
+    if (b.side) b.side.lv = 3;
     if (rnd() < 0.1) { const r = TG.F.takeLoan(g, 'business', Math.round(TG.F.maxLoan(g, 'business') * 0.9)); }
     if (rnd() < 0.2 && g.cash > 2000) TG.I.buy(g, pick(['MOON', 'HYPE', 'PNY', 'GROW']), Math.round(g.cash * 0.25), true);
     if (rnd() < 0.3 && g.cash > 5000) for (let i = 0; i < 5; i++) TG.I.casinoBet(g, pick(['red', 'num', 'slots', 'dice']), Math.min(TG.I.betLimit(g), Math.round(g.cash * 0.1)));

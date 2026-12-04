@@ -1492,7 +1492,7 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
     // ---- products: fictional street goods. buy = wholesale per unit, street = normal street price, want = units a client buys a month,
     //      heat = heat per unit sold, work = how much dealing/running effort one unit takes, unlock = turf blocks + street rep needed
     products: {
-      sugar: { icon: '🍬', label: 'Sugar Rush', buy: 18, street: 40, want: 4, heat: 0.0035, work: 1, unlock: { turf: 0, rep: 0 }, desc: 'Cheap, lots of buyers. A busy corner still adds a little heat.' },
+      sugar: { icon: '🍬', label: 'Sugar Rush', buy: 18, street: 40, want: 4, heat: 0.0024, work: 1, unlock: { turf: 0, rep: 0 }, desc: 'Cheap, lots of buyers. A busy corner still adds a little heat.' },
       glow:  { icon: '✨', label: 'Glow', buy: 70, street: 150, want: 1.2, heat: 0.008, work: 1, unlock: { turf: 1, rep: 25 }, desc: 'Mid price, steady buyers, more heat than Sugar Rush.' },
       haze:  { icon: '🔮', label: 'Haze', buy: 290, street: 600, want: 0.3, heat: 0.02, work: 1.5, unlock: { turf: 3, rep: 45 }, desc: 'Pricey, fewer buyers, draws police attention.' },
       void:  { icon: '🌑', label: 'Void', buy: 1250, street: 2500, want: 0.06, heat: 0.05, work: 2, unlock: { turf: 7, rep: 60 }, desc: 'Top tier. Huge margin, huge heat. Only big connects sell it.' },
@@ -1550,7 +1550,7 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
     seize: { base: 0.15, perLaunder: 0.7, max: 0.9 }, // odds each legit business tied to laundering is taken on conviction
     // ---- laundering through your legit businesses
     cashShare: { cafe: 0.35, foodtruck: 0.4, bakery: 0.35, salon: 0.35, carwash: 0.5, lawn: 0.3, auto: 0.25, gym: 0.25, hotel: 0.2, farm: 0.1, freight: 0.1, brand: 0.1, law: 0.1, clinic: 0.05, construction: 0.15, factory: 0.05, tech: 0.03, franchise: 0.15 },
-    launderFee: 0.25, shadyCap: 9000, shadyFee: 0.4, // with no businesses a money man cleans a little, at a bad rate, so profit can reach the bank
+    launderFee: 0.25, shadyCap: 14000, shadyFee: 0.38, // with no businesses a money man cleans a useful amount, at a bad rate
     audit: { base: 0.003, k: 0.09, heat: 0.03, fine: 0.5, seize: 0.3 },
     // ---- protection racket: dirty cash per block a month
     racket: { perBlock: 3500, heat: 1.2, report: 0.02 },
@@ -4022,7 +4022,7 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
   const MODWORDS = {
     skill: (c) => `avg skill ${Math.round(c.skill)}`, attitude: (c) => `staff attitude ${Math.round(c.attitude)}`, temper: () => 'hot tempers on staff',
     honestyLow: (c) => `staff honesty`, reliability: (c) => `reliability ${Math.round(c.reliability)}`, morale: (c) => `morale ${Math.round(c.morale)}`,
-    ambition: () => 'ambitious staff', busy: (c) => `workload ${U.pct(c.busy)}`, noHR: () => 'HR manager', noOps: () => 'ops manager',
+    ambition: () => 'ambitious staff', busy: (c) => `workload ${U.pct(c.busy)}`, noHR: () => 'HR manager', noOps: () => 'no GM',
     noSafety: () => 'people manager', noMech: () => 'mechanic', noAccountant: () => 'accountant', noLawyer: () => 'lawyer',
     equipWear: () => 'equipment wear', supportWear: () => 'support equipment condition', scale: (c, b) => `${b.staff.length} staff`,
     econ: (c, b, g) => `${TG.W.phaseLabel(g).toLowerCase()} economy`, weather: (c) => (c.weather.sev ? TG.CONFIG.weather.kinds[c.weather.kind].label.toLowerCase() : 'mild weather'),
@@ -7319,7 +7319,7 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
 /* engine.js - game creation, the monthly turn, time skip, reports, achievements, leaderboard, save/load. */
 (function () {
   const TG = globalThis.TG; const R = TG.R, U = TG.U;
-  const VERSION = 15;
+  const VERSION = 16;
   TG.VERSION = VERSION;
 
   // ================= REPORT HELPERS =================
@@ -8578,6 +8578,87 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
 })();
 
 </script>
+<script>/* js/config-v16.js */
+/* config-v16.js - each business's own second way to make money.
+   The first way is the one the business already runs (counter, loads, rooms, subscriptions...).
+   This is the second way: its own lever, its own price, its own cost line, its own miss odds. */
+(function () {
+  const C = globalThis.TG.CONFIG;
+  const L = (a, b, c, d) => [a, b, c, d]; // off, light, steady, push
+  C.v16 = {
+    steps: ['Off', 'Light', 'Steady', 'Push'],
+    // shares of capacity held back from the main line (reserve engine)
+    shares: [0, 0.1, 0.2, 0.34],
+    // miss odds by lever. A miss still uses the capacity, but most of that work earns little.
+    miss: [0, 0.04, 0.1, 0.32],
+    land: {
+      // yearly rent / value when a tenant is in place. Occupancy falls as the ask rises.
+      rate: [0, 0.045, 0.07, 0.11],
+      occ: [0, 0.94, 0.86, 0.42],
+      leave: [0, 0.02, 0.03, 0.08],
+      labels: ['No lease', 'Cheap ground rent', 'Market ground rent', 'Greedy ask'],
+    },
+    biz: {
+      cafe: { engine: 'reserve', icon: '🍱', name: 'Catering', line: 'Catering', costLine: 'Catering food', primary: 'Drinks & counter food',
+        mult: 1.45, cogs: 0.5, quirk: 'fridge', shares: [0, 0.06, 0.12, 0.22], choices: L('No catering', 'A few offices', 'Steady catering', 'Every morning'),
+        help: 'The counter sells drinks and food. Catering reserves part of the morning for office trays: a higher price, more food cost, and a chance the office cancels. A broken fridge spoils trays.' },
+      foodtruck: { engine: 'reserve', icon: '🎪', name: 'Booked events', line: 'Event sales', costLine: 'Event food', primary: 'Street meals',
+        mult: 1.4, cogs: 0.42, quirk: 'weather', choices: L('Street only', 'One event', 'Steady events', 'Events most days'),
+        help: 'Street meals are the daily line. Booked events pay more per plate but bad weather cancels them, and those hours are not on the street.' },
+      bakery: { engine: 'reserve', icon: '🏪', name: 'Wholesale', line: 'Wholesale bread', costLine: 'Wholesale ingredients', primary: 'Counter baking',
+        mult: 0.95, cogs: 0.18, quirk: 'returns', shares: [0, 0.05, 0.1, 0.18], choices: L('Counter only', 'A few cafes', 'Steady wholesale', 'Ovens for shops'),
+        help: 'The counter sells fresh baking. Wholesale sells loaves to cafes at a lower price with less waste, unless a cafe sends them back.' },
+      salon: { engine: 'addon', icon: '🧴', name: 'Retail shelf', line: 'Product sales', costLine: 'Product cost', primary: 'Cuts & color',
+        ticket: 22, conv: [0, 0.12, 0.28, 0.55], cogs: 0.5, quirk: 'pushy', choices: L('No shelf', 'Mention it', 'Offer at the chair', 'Push every client'),
+        help: 'Stylists sell the haircut. The shelf sells shampoo and color to take home. Pushing too hard gets returns and unhappy clients.' },
+      carwash: { engine: 'reserve', icon: '✨', name: 'Detail packages', line: 'Detail sales', costLine: 'Detail supplies', primary: 'Washes',
+        mult: 1.65, cogs: 0.35, quirk: 'indoor', choices: L('Washes only', 'Offer details', 'Steady details', 'Detail first'),
+        help: 'The tunnel sells quick washes. Details take a bay and pay much more. They still happen in the rain, unlike the tunnel line.' },
+      lawn: { engine: 'reserve', icon: '❄️', name: 'Season contracts', line: 'Contract work', costLine: 'Contract materials', primary: 'One-off yards',
+        mult: 1.15, cogs: 0.2, quirk: 'snow', winter: 1.45, choices: L('Call-outs only', 'A few contracts', 'Steady contracts', 'Contracts first'),
+        help: 'Crews mow yards one by one. Season contracts (mow, plant, and snow) pay every month. Winter snow is the contract line’s busy season.' },
+      auto: { engine: 'reserve', icon: '🔎', name: 'Inspections', line: 'Inspection fees', costLine: 'Inspection supplies', primary: 'Repairs',
+        mult: 0.55, cogs: 0.08, quirk: 'steady', choices: L('Repairs only', 'A few slots', 'Inspection mornings', 'Inspections first'),
+        help: 'Techs sell repairs (parts and labor). Inspections are a cheaper, steadier bay: less parts cost, less money per car.' },
+      gym: { engine: 'reserve', icon: '🧑‍🏫', name: 'Classes & training', line: 'Class fees', costLine: 'Class costs', primary: 'Memberships',
+        mult: 1.35, cogs: 0.22, quirk: 'morale', choices: L('Memberships only', 'A few classes', 'Daily classes', 'Training floor'),
+        help: 'Members pay every month to use the gym. Classes and personal training are a second ticket. They flop when the coaches are unhappy.' },
+      freight: { engine: 'reserve', icon: '🛣️', name: 'Dedicated lanes', line: 'Lane contracts', costLine: 'Lane fuel & tolls', primary: 'Spot loads',
+        mult: 0.88, cogs: 0.38, quirk: 'penalty', choices: L('Spot market', 'One lane', 'Steady lanes', 'Lanes first'),
+        help: 'Spot loads pay the market rate and can sit empty. A dedicated lane pays a bit less every month, and missing it costs a penalty.' },
+      brand: { engine: 'reserve', icon: '🏬', name: 'Wholesale accounts', line: 'Wholesale sales', costLine: 'Wholesale cost', primary: 'Online shop',
+        mult: 0.7, cogs: 0.5, quirk: 'returns', needsMain: true, choices: L('Online only', 'A few stores', 'Steady wholesale', 'Stores first'),
+        help: 'The website sells to shoppers. Wholesale sells cases to stores at a lower price. Stores can send unsold clothes back.' },
+      hotel: { engine: 'reserve', icon: '🎤', name: 'Meetings & events', line: 'Event revenue', costLine: 'Event costs', primary: 'Room nights',
+        mult: 1.45, cogs: 0.38, quirk: 'rep', choices: L('Rooms only', 'Small meetings', 'Steady events', 'Events first'),
+        help: 'Rooms are rented by the night. Meetings and parties pay more per square foot and cancel when your name is weak.' },
+      law: { engine: 'reserve', icon: '📄', name: 'Retainers', line: 'Retainer fees', costLine: 'Retainer work', primary: 'Case fees',
+        mult: 0.78, cogs: 0.12, quirk: 'steady', choices: L('Cases only', 'A few clients', 'Steady retainers', 'Retainer firm'),
+        help: 'Cases pay when the work is done (and sometimes late). Retainers pay every month for a block of hours, at a lower rate, and rarely disappear.' },
+      clinic: { engine: 'members', icon: '💚', name: 'Wellness plans', line: 'Wellness plans', costLine: 'Wellness supplies', primary: 'Visits',
+        fee: 42, upkeep: 8, join: [0, 0.012, 0.028, 0.06], leave: [0, 0.035, 0.04, 0.09], choices: L('Visits only', 'Mention plans', 'Offer plans', 'Sign everyone'),
+        help: 'Visits are paid by the appointment. Wellness plans are a monthly fee from patients who stay. Signing everyone causes more of them to quit.' },
+      construction: { engine: 'idle', icon: '🔧', name: 'Service calls', line: 'Service calls', costLine: 'Service materials', primary: 'Building jobs',
+        rate: 8000, cogs: 0.22, take: [0, 0.45, 0.8, 1], choices: L('Big jobs only', 'A few calls', 'Steady service', 'Service crew'),
+        help: 'Big jobs are the bids. Service calls (leaks, small fixes) use crew that would otherwise stand around. They pay less per hour and use fewer materials.' },
+      factory: { engine: 'reserve', icon: '📦', name: 'Contract runs', line: 'Contract manufacturing', costLine: 'Contract materials', primary: 'Own products',
+        mult: 0.86, cogs: 0.72, quirk: 'steady', needsMain: true, choices: L('Own brand only', 'One contract', 'Steady contracts', 'Contract plant'),
+        help: 'The plant sells what it makes. A contract run makes someone else’s product: a lower price, materials still due, and the line is reserved for them.' },
+      tech: { engine: 'deals', icon: '🏢', name: 'Enterprise contracts', line: 'Enterprise contracts', costLine: 'Implementation', primary: 'Subscriptions',
+        pitch: [0, 1, 1, 2], pitchCost: 4500, term: 18, payBase: 11000, payPerUser: 0.12, payCap: 42000, impl: 1.15, start: 0,
+        choices: L('Subscriptions only', 'One pitch', 'Steady pitches', 'Pitch everyone'),
+        help: 'Subscriptions are the monthly app fee. Enterprise contracts are bigger checks for a year and a half, after a pitch that often fails. Pitch once you have users. Pitching everyone is sloppy and lands less often.' },
+      franchise: { engine: 'markup', icon: '📦', name: 'Supplies to owners', line: 'Supply sales', costLine: 'Supply shipping', primary: 'Royalties & fees',
+        base: 9000, markup: [0, 0.08, 0.18, 0.42], ship: 0.04, choices: L('Fees only', 'Low markup', 'Fair markup', 'High markup'),
+        help: 'Franchisees pay royalties and an opening fee. They also buy required supplies from you. A fair markup earns. A high markup makes owners quit.' },
+      farm: { engine: 'stand', icon: '🧺', name: 'Farm stand & u-pick', line: 'Farm stand', costLine: 'Stand waste', primary: 'Wholesale harvest',
+        share: [0, 0.1, 0.22, 0.45], premium: 0.6, visit: 7, choices: L('Wholesale only', 'Stand on weekends', 'Steady stand', 'Stand first'),
+        help: 'Harvest and cattle sell to wholesalers. The stand and u-pick sell the same food for more, to fewer people. Too big a stand wastes what visitors do not buy. Young orchards can still sell u-pick visits before the trees are full.' },
+    },
+  };
+})();
+
+</script>
 <script>/* js/v15.js */
 /* v15: three manager roles, GM+mechanic repairs never ask you, crime corner that can sell, street boss training. */
 (function () {
@@ -8705,6 +8786,360 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
   };
   const mig0 = TG.Game.migrate;
   TG.Game.migrate = (g) => { mig0(g); if ((g.v || 0) < 15) V.migrate(g); return g; };
+})();
+
+</script>
+<script>/* js/v16.js */
+/* v16: each business has its own second income line. Old saves get a one-time note.
+   A second load of this file does nothing, so the month cannot run the new line twice. */
+(function () {
+  const TG = globalThis.TG;
+  if (TG.V16 && TG.V16._ready) return;
+  const C = TG.CONFIG, U = TG.U, R = TG.R, F = TG.F, M = TG.M;
+  const V = TG.V16 = { _ready: true };
+  const BIZ = () => C.v16.biz;
+
+  // mature orchards were paying less than the care, frost and the years of young trees
+  const orch = C.businesses.farm.farm.enterprises.orchard;
+  orch.yield = 5.5;
+  orch.frostSens = 1.15;
+
+  // a researched app with a fair price can grow; enterprise deals are the second line
+  const T = C.businesses.tech.tech;
+  T.organic = 0.05; T.orgFloor = 480; T.churnBase = 0.038; T.arpu = 13;
+
+  V.spec = (b) => BIZ()[b.type] || null;
+  V.lv = (b) => {
+    const s = V.spec(b); if (!s) return 0;
+    const lv = b.side && b.side.lv;
+    return lv == null ? (s.start == null ? 2 : s.start) : U.clamp(lv | 0, 0, 3);
+  };
+  V.ensure = (b) => {
+    const s = V.spec(b); if (!s) return null;
+    b.side = b.side || {};
+    if (b.side.lv == null) b.side.lv = s.start == null ? 2 : s.start;
+    return b.side;
+  };
+
+  const skillOf = (b) => {
+    const d = C.businesses[b.type]; const kr = M.keyRole(d);
+    const list = kr ? b.staff.filter((e) => e.role === kr) : b.staff;
+    if (!list.length) return 50;
+    return U.avg(list, (e) => e.skill);
+  };
+  const primaryUnit = (g, b, ctx) => {
+    if (TG.PR && TG.PR.hasPrice && TG.PR.hasPrice(b) && TG.PR.market) { const mkt = TG.PR.market(g, b); if (mkt > 1) return mkt; }
+    const lines = (b.m && b.m.lines) || {};
+    let rev = 0;
+    for (const k in lines) if (lines[k] > 0 && k !== (V.spec(b) || {}).line) rev += lines[k];
+    const n = Math.max(1, ctx.served || ctx.cap || 1);
+    if (rev > n) return rev / n;
+    const d = C.businesses[b.type];
+    return ((d.svc && d.svc.ticket) || 30) * g.world.priceIdx;
+  };
+
+  V.fill = (g, b, ctx, spec, lv) => {
+    let fill = 0.58 + 0.28 * (b.rep / 100) + 0.12 * ((skillOf(b) - 50) / 50);
+    if (lv === 3) fill *= 0.72;
+    if (lv === 1) fill = Math.min(0.95, fill * 1.08);
+    const w = (ctx && ctx.weather) || { sev: 0 };
+    if (spec.quirk === 'weather') fill *= Math.max(0.3, 1 - 0.65 * (w.sev || 0));
+    if (spec.quirk === 'fridge') {
+      const fr = (b.equip || []).find((e) => e.type === 'fridge');
+      if (fr && fr.broken) fill *= 0.35;
+    }
+    if (spec.quirk === 'morale') {
+      const mor = b.staff.length ? U.avg(b.staff, (e) => e.morale) : 55;
+      fill *= 0.65 + 0.35 * (mor / 100);
+    }
+    if (spec.quirk === 'rep') fill *= b.rep >= 48 ? 1 : 0.4;
+    if (spec.quirk === 'idlecrew') { const u = ctx.util || 1; if (u < 0.75) fill = Math.min(1, fill * 1.3); }
+    if (spec.quirk === 'snow') { const m = g.month % 12; if (m === 0 || m === 1 || m === 11) fill = Math.min(1, fill + 0.1); }
+    return U.clamp(fill, 0.12, 0.97);
+  };
+
+  V.preview = (g, b) => {
+    const spec = V.spec(b); if (!spec) return null;
+    const lv = V.lv(b); const ctx = b.lastCtx || {};
+    const px = g.world.priceIdx;
+    if (spec.engine === 'reserve') {
+      const share = (spec.shares || C.v16.shares)[lv];
+      const cap = ctx.cap || 0;
+      const reserved = cap * share / Math.max(0.2, 1 - share);
+      const fill = V.fill(g, b, ctx, spec, lv);
+      const unit = primaryUnit(g, b, ctx);
+      let ticket = unit * spec.mult;
+      if (spec.winter) { const m = (g.month + 1) % 12; if (m === 0 || m === 1 || m === 11) ticket *= spec.winter; }
+      const miss = C.v16.miss[lv];
+      const expFill = fill * (1 - miss) + fill * 0.25 * miss;
+      const rev = reserved * expFill * ticket;
+      const cost = rev * spec.cogs;
+      return { spec, lv, rev, cost, net: rev - cost, miss, why: missWhy(spec, lv), reserved, fill: expFill };
+    }
+    if (spec.engine === 'addon') {
+      const conv = spec.conv[lv]; const n = ctx.served || 0;
+      const fill = V.fill(g, b, ctx, spec, lv);
+      const rev = n * conv * fill * spec.ticket * px;
+      const cost = rev * spec.cogs;
+      return { spec, lv, rev, cost, net: rev - cost, miss: lv === 3 ? 0.22 : 0.04, why: lv === 3 ? 'Pushing the shelf makes some people bring it back.' : 'Most buyers keep what they take home.' };
+    }
+    if (spec.engine === 'members') {
+      const mem = (b.side && b.side.mem) || 0;
+      const rev = mem * spec.fee * px;
+      const cost = mem * spec.upkeep * px;
+      return { spec, lv, rev, cost, net: rev - cost, miss: spec.leave[lv], why: 'Patients on a plan pay every month. Some leave. The odds are on the card.' };
+    }
+    if (spec.engine === 'deals') {
+      const live = b.tech && b.tech.phase === 'live';
+      const users = (b.tech && b.tech.users) || 0;
+      const odds = U.clamp(0.05 + Math.min(0.28, users / 90000) + b.rep / 500, 0.04, 0.48) * (live ? 1 : 0.12) * (lv === 3 ? 0.65 : 1);
+      const pitches = spec.pitch[lv];
+      const pay = Math.min(spec.payCap, spec.payBase + users * spec.payPerUser) * px;
+      const on = (b.side && b.side.deals || []).reduce((s, d) => s + d.pay, 0);
+      return { spec, lv, rev: on, cost: pitches * spec.pitchCost * px, net: on - pitches * spec.pitchCost * px, miss: 1 - odds, why: live ? `About ${U.pct(odds, 0)} a pitch lands while you have ${Math.round(users).toLocaleString()} users.` : 'Almost no one signs before the app is launched.' };
+    }
+    if (spec.engine === 'markup') {
+      const n = b.fr ? b.fr.locations.filter((l) => l.status === 'open').length : 0;
+      const mk = spec.markup[lv];
+      const sales = n * spec.base * px;
+      return { spec, lv, rev: sales * mk, cost: sales * spec.ship, net: sales * (mk - spec.ship), miss: mk > 0.3 ? 0.04 * n : 0.005 * n, why: mk > 0.3 ? 'A high markup makes owners angry. Some close.' : 'Owners buy the required supplies at this markup.' };
+    }
+    if (spec.engine === 'idle') {
+      const spare = Math.max(0, (ctx.cap || 0) - (ctx.demand || 0));
+      const use = spare * spec.take[lv];
+      const rev = use * 0.7 * spec.rate * px;
+      return { spec, lv, rev, cost: rev * spec.cogs, net: rev * (1 - spec.cogs), miss: C.v16.miss[lv], why: 'Only workers who are not on a big job take these calls.' };
+    }
+    if (spec.engine === 'stand') {
+      const lines = (b.m && b.m.lines) || {};
+      const goods = (lines['Fruit sales'] || 0) + (lines['Crop sales'] || 0) + (lines['Milk sales'] || 0) + (lines['Cattle sales'] || 0);
+      const share = spec.share[lv];
+      const rev = goods * share * spec.premium * 0.7;
+      return { spec, lv, rev, cost: rev * 0.15, net: rev * 0.85, miss: 0.12 + share, why: 'The stand price is higher. What visitors do not buy is wasted.' };
+    }
+    return null;
+  };
+  const missWhy = (spec, lv) => {
+    if (spec.quirk === 'weather') return 'Bad weather cancels an event. The odds rise when you book more days.';
+    if (spec.quirk === 'fridge') return 'A cancel, or spoiled trays if the fridge is broken.';
+    if (spec.quirk === 'returns') return 'Some of the order comes back unsold.';
+    if (spec.quirk === 'penalty') return 'Missing the lane pays the penalty out of the month.';
+    if (spec.quirk === 'rep') return 'Groups cancel when reputation is low.';
+    if (spec.quirk === 'morale') return 'A class is thin when coaches are unhappy.';
+    if (spec.quirk === 'snow') return 'Winter adds snow work. A contract can still be rained out.';
+    if (lv === 3) return 'Pushing this line leaves more of it empty.';
+    return 'Some of the reserved work does not show up.';
+  };
+
+  const note = (b, spec, text) => { b.sideRep = b.sideRep || {}; b.sideRep[spec.name] = text; };
+
+  V.hold = (g, b, ctx) => {
+    const spec = V.spec(b); if (!spec || spec.engine !== 'reserve') return;
+    V.ensure(b);
+    const share = (spec.shares || C.v16.shares)[V.lv(b)];
+    ctx.v16share = share;
+    if (share > 0) ctx.down = U.clamp((ctx.down || 0) + share, 0, 0.8);
+  };
+
+  V.settle = (g, b, ctx) => {
+    const spec = V.spec(b); if (!spec || ctx.closed) return;
+    const side = V.ensure(b); const lv = V.lv(b); const px = g.world.priceIdx;
+    if (spec.engine === 'reserve') return settleReserve(g, b, ctx, spec, side, lv, px);
+    if (spec.engine === 'addon') return settleAddon(g, b, ctx, spec, side, lv, px);
+    if (spec.engine === 'members') return settleMembers(g, b, ctx, spec, side, lv, px);
+    if (spec.engine === 'deals') return settleDeals(g, b, ctx, spec, side, lv, px);
+    if (spec.engine === 'markup') return settleMarkup(g, b, ctx, spec, side, lv, px);
+    if (spec.engine === 'stand') return settleStand(g, b, ctx, spec, side, lv, px);
+    if (spec.engine === 'idle') return settleIdle(g, b, ctx, spec, side, lv, px);
+  };
+
+  function settleIdle(g, b, ctx, spec, side, lv, px) {
+    if (lv === 0) { note(b, spec, 'Service calls are off.'); return; }
+    const spare = Math.max(0, (ctx.cap || 0) - (ctx.demand || 0));
+    const use = spare * spec.take[lv];
+    if (use < 0.4) { note(b, spec, 'The crew is on big jobs. Service calls need people who are not already booked.'); return; }
+    const missed = R.chance(C.v16.miss[lv]);
+    const fill = V.fill(g, b, ctx, spec, lv) * (missed ? 0.3 : 1);
+    const rev = Math.round(use * fill * spec.rate * px);
+    const cost = Math.round(rev * spec.cogs);
+    if (rev) F.earn(g, rev, spec.line, b.id);
+    if (cost) F.spend(g, cost, spec.costLine, b.id);
+    side.last = { rev, cost, missed };
+    note(b, spec, `${use.toFixed(1)} free workers took service calls${missed ? ', and a call fell through' : ''}.`);
+  }
+  function settleReserve(g, b, ctx, spec, side, lv, px) {
+    const share = ctx.v16share || 0;
+    if (!(share > 0) || !(ctx.cap > 0)) { note(b, spec, 'This line is off, or there was no room to reserve.'); return; }
+    if (spec.needsMain && !(ctx.served > 0)) { note(b, spec, 'Nothing sold on the main line, so this line had nothing to send.'); return; }
+    const reserved = ctx.cap * share / Math.max(0.2, 1 - share);
+    let fill = V.fill(g, b, ctx, spec, lv);
+    const missP = C.v16.miss[lv] * (spec.quirk === 'weather' ? (1 + ((ctx.weather && ctx.weather.sev) || 0)) : 1);
+    const missed = R.chance(U.clamp(missP, 0, 0.85));
+    if (missed) fill *= 0.25;
+    let ticket = primaryUnit(g, b, ctx) * spec.mult;
+    if (spec.winter) { const m = g.month % 12; if (m === 0 || m === 1 || m === 11) ticket *= spec.winter; }
+    const units = reserved * fill;
+    const rev = Math.round(units * ticket);
+    let cost = Math.round(rev * spec.cogs);
+    if (missed && spec.quirk === 'penalty') cost += Math.round(reserved * ticket * 0.35);
+    if (missed && spec.quirk === 'returns') cost += Math.round(rev * 0.2);
+    if (rev) F.earn(g, rev, spec.line, b.id);
+    if (cost) F.spend(g, cost, spec.costLine, b.id);
+    side.last = { rev, cost, missed };
+    note(b, spec, `${Math.round(units).toLocaleString()} on ${spec.name.toLowerCase()} at about ${U.money(ticket)} each. ${missed ? 'A miss: ' + missWhy(spec, lv) : 'Filled about ' + U.pct(fill, 0) + ' of what you reserved.'}`);
+  }
+  function settleAddon(g, b, ctx, spec, side, lv, px) {
+    const n = ctx.served || 0; if (!(n > 0) || lv === 0) { note(b, spec, lv === 0 ? 'This line is off.' : 'No customers to offer it to.'); return; }
+    let conv = spec.conv[lv] * V.fill(g, b, ctx, spec, lv);
+    const pushy = lv === 3 && R.chance(0.22);
+    if (pushy) conv *= 0.5;
+    const units = n * conv;
+    const rev = Math.round(units * spec.ticket * px);
+    let cost = Math.round(rev * spec.cogs);
+    if (pushy) { cost += Math.round(rev * 0.35); b.rep = U.clamp(b.rep - 2, 0, 100); }
+    if (rev) F.earn(g, rev, spec.line, b.id);
+    if (cost) F.spend(g, cost, spec.costLine, b.id);
+    side.last = { rev, cost, missed: pushy };
+    note(b, spec, pushy ? 'Too pushy: some products came back and reputation slipped.' : `${Math.round(units).toLocaleString()} sold from the shelf.`);
+  }
+  function settleMembers(g, b, ctx, spec, side, lv, px) {
+    if (b.licensePending > 0) return;
+    const join = (ctx.served || 0) * spec.join[lv] * (0.55 + b.rep / 220);
+    const leave = (side.mem || 0) * spec.leave[lv];
+    side.mem = Math.max(0, (side.mem || 0) + join - leave);
+    const rev = Math.round(side.mem * spec.fee * px);
+    const cost = Math.round(side.mem * spec.upkeep * px);
+    if (rev) F.earn(g, rev, spec.line, b.id);
+    if (cost) F.spend(g, cost, spec.costLine, b.id);
+    side.last = { rev, cost };
+    note(b, spec, `${Math.round(side.mem).toLocaleString()} people on a plan. About ${Math.round(join)} joined and ${Math.round(leave)} left (${U.pct(spec.leave[lv], 0)} leave each month at this setting).`);
+  }
+  function settleDeals(g, b, ctx, spec, side, lv, px) {
+    side.deals = side.deals || [];
+    const live = b.tech && b.tech.phase === 'live';
+    const users = (b.tech && b.tech.users) || 0;
+    const pitches = spec.pitch[lv];
+    const odds = U.clamp(0.05 + Math.min(0.28, users / 90000) + b.rep / 500, 0.04, 0.48) * (live ? 1 : 0.1) * (lv === 3 ? 0.65 : 1);
+    let spent = 0, won = 0;
+    for (let i = 0; i < pitches; i++) {
+      const c = Math.round(spec.pitchCost * px); F.spend(g, c, 'Enterprise sales', b.id); spent += c;
+      if (R.chance(odds)) {
+        const pay = Math.round(Math.min(spec.payCap, spec.payBase + users * spec.payPerUser) * px);
+        const impl = Math.round(pay * spec.impl); F.spend(g, impl, spec.costLine, b.id); spent += impl;
+        side.deals.push({ left: spec.term, pay }); won++;
+      }
+    }
+    let rev = 0;
+    side.deals = side.deals.filter((d) => d.left > 0);
+    for (const d of side.deals) { F.earn(g, d.pay, spec.line, b.id); rev += d.pay; d.left--; }
+    side.last = { rev, cost: spent, won };
+    note(b, spec, pitches ? `${pitches} pitch${pitches > 1 ? 'es' : ''}, about ${U.pct(odds, 0)} each to land. ${won} landed. ${side.deals.length} contracts paying.` : (side.deals.length ? `${side.deals.length} contracts still paying.` : 'No pitches this month.'));
+  }
+  function settleMarkup(g, b, ctx, spec, side, lv, px) {
+    if (!b.fr) return;
+    const open = b.fr.locations.filter((l) => l.status === 'open');
+    const mk = spec.markup[lv]; if (!(mk > 0) || !open.length) { note(b, spec, mk > 0 ? 'No open shops to supply yet.' : 'Supply sales are off.'); return; }
+    const sales = open.length * spec.base * px;
+    const rev = Math.round(sales * mk);
+    const cost = Math.round(sales * spec.ship);
+    F.earn(g, rev, spec.line, b.id); F.spend(g, cost, spec.costLine, b.id);
+    let angry = 0;
+    if (mk > 0.3) for (const l of open) if (R.chance(0.04)) { l.status = 'closed'; angry++; b.rep = U.clamp(b.rep - 1, 0, 100); }
+    side.last = { rev, cost, angry };
+    note(b, spec, angry ? `${angry} owner${angry > 1 ? 's' : ''} closed rather than pay a ${U.pct(mk, 0)} markup.` : `${open.length} shops bought supplies at a ${U.pct(mk, 0)} markup.`);
+  }
+  function settleStand(g, b, ctx, spec, side, lv, px) {
+    const lines = (b.m && b.m.lines) || {};
+    const keys = ['Fruit sales', 'Crop sales', 'Milk sales', 'Cattle sales'];
+    const goods = keys.reduce((s, k) => s + Math.max(0, lines[k] || 0), 0);
+    const share = spec.share[lv];
+    let moved = 0;
+    if (share > 0 && goods > 0) {
+      const want = goods * share;
+      let left = want;
+      for (const k of keys) {
+        const have = Math.max(0, lines[k] || 0); if (!(have > 0) || left <= 0) continue;
+        const take = Math.min(have, left);
+        F.earn(g, -take, k, b.id); left -= take; moved += take;
+      }
+      const show = 0.55 + 0.35 * Math.min(1, (b.traffic || 0.4) * 1.4);
+      const sold = moved * Math.min(0.95, show * (lv === 3 ? 0.7 : 1));
+      const rev = Math.round(sold * (1 + spec.premium));
+      const waste = Math.round((moved - sold) * 0.85);
+      if (rev) F.earn(g, rev, spec.line, b.id);
+      if (waste) F.spend(g, waste, spec.costLine, b.id);
+      side.last = { rev, cost: waste, moved };
+    }
+    // u-pick: young and mature orchards both get visitors in season
+    const acres = b.farm && b.farm.areas.orchard.acres || 0;
+    const moy = g.month % 12;
+    if (lv > 0 && acres > 2 && moy >= 5 && moy <= 9) {
+      const age = b.farm.areas.orchard.age || 0;
+      const prod = U.clamp(age / 30, 0.15, 1);
+      const visits = acres * prod * (0.35 + (b.traffic || 0.3)) * (lv === 1 ? 0.6 : lv === 3 ? 1.3 : 1) * (b.rep / 60);
+      const rev = Math.round(visits * spec.visit * px);
+      const cost = Math.round(rev * 0.12);
+      if (rev) F.earn(g, rev, 'U-pick visits', b.id);
+      if (cost) F.spend(g, cost, 'U-pick supplies', b.id);
+      note(b, spec, `Stand moved ${U.money(moved)} of wholesale onto the stand. U-pick brought ${U.money(rev)}.`);
+    } else note(b, spec, share > 0 ? `Stand sold a share of the harvest at a higher price. Waste is what visitors skipped.` : 'The stand is closed.');
+  }
+
+  const month0 = M.month;
+  M.month = (g, b, ctx) => {
+    if (!g._pv) V.hold(g, b, ctx);
+    month0(g, b, ctx);
+    if (!g._pv) V.settle(g, b, ctx);
+  };
+
+  // ground rent for bare land: nothing until you (or a property manager) offer a lease
+  const hm = TG.RE.holdingMonth;
+  TG.RE.holdingMonth = (g, h, X) => {
+    hm(g, h, X);
+    if (!h || h.kind !== 'land' || h.flip || h.dev || h.mode === 'sale') return;
+    if ((h.leaseLv == null || h.leaseLv === 0) && g.re && g.re.manager) h.leaseLv = 2;
+    const lv = h.leaseLv | 0; if (!lv) return;
+    const L = C.v16.land;
+    const ask = TG.RE.value(g, h) * L.rate[lv] / 12;
+    if (!h.ground) {
+      if (R.chance(L.occ[lv])) h.ground = { rent: Math.round(ask), since: g.month };
+      else { TG.rep.event(g, null, 'info', `No one took the ground lease on ${h.name}`, `You asked ${U.money(ask)} a month (${L.labels[lv]}). Odds a tenant shows up this month: ${U.pct(L.occ[lv], 0)}.`); return; }
+    }
+    if (R.chance(L.leave[lv])) { TG.rep.event(g, null, 'info', `Ground tenant left ${h.name}`, `They were paying ${U.money(h.ground.rent)}. Odds they leave in a month: ${U.pct(L.leave[lv], 0)}.`); h.ground = null; return; }
+    X.earn(h.ground.rent, 'Ground rent');
+    h.groundRent = h.ground.rent;
+  };
+  V.setLease = (g, id, lv) => {
+    const h = g.re.holdings.find((x) => x.id === id); if (!h || h.kind !== 'land') return { ok: false };
+    h.leaseLv = lv | 0;
+    if (!h.leaseLv) h.ground = null;
+    return { ok: true, ask: h.leaseLv ? TG.RE.value(g, h) * C.v16.land.rate[h.leaseLv] / 12 : 0, occ: C.v16.land.occ[h.leaseLv] || 0 };
+  };
+
+  // help pages: the loop and both ways the business makes money
+  if (C.v12 && C.v12.help) for (const id in BIZ()) {
+    const s = BIZ()[id]; const h = C.v12.help[id]; if (!h) continue;
+    h.money = s.help;
+    h.streams = [`${s.primary} (the main line)`, `${s.name}: ${s.choices[2]} is the sensible setting. Push can earn less because more of it falls through.`];
+  }
+
+  const start0 = TG.B.start;
+  TG.B.start = (g, type, propId, opts) => {
+    const r = start0(g, type, propId, opts);
+    if (r && r.biz) V.ensure(r.biz);
+    return r;
+  };
+
+  V.migrate = (g) => {
+    const notes = [];
+    for (const b of g.businesses || []) if (V.spec(b)) { V.ensure(b); if (BIZ()[b.type].start == null) b.side.lv = 2; }
+    notes.push('Each business now has its own second way to make money. It is set to Steady. You can change it on the Now tab. The card shows the money and the odds before you switch.');
+    notes.push('Tech can sell enterprise contracts after launch. A farm stand and u-pick sit beside the wholesale harvest. Bare land can be offered as a ground lease.');
+    notes.push('A careful street corner can bank more of its profit. Reckless play still goes broke.');
+    g.v16notes = notes; g.v = 16;
+  };
+  const mig0 = TG.Game.migrate;
+  TG.Game.migrate = (g) => { mig0(g); if ((g.v || 0) < 16) V.migrate(g); return g; };
 })();
 
 </script>
@@ -9204,6 +9639,7 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
     if (b.licensePending > 0) o += `<div class="banner">⏳ License: ${b.licensePending} month(s) to go. No sales yet.</div>`;
     const cb = UI.closedBanner(g, b); o += cb;
     if (lc.note && !cb) o += `<div class="ev info">💡 <b>Next month:</b> ${esc(lc.note.replace(/^Ran out of stock/, "will run out of stock"))}</div>`;
+    if (UI.sideCard) o += UI.sideCard(g, b);
     o += UI.todoCard(g, b); // v6: jobs nobody does for you (no manager)
     o += UI.stockCard(g, b);
     if (PR().hasPrice(b)) o += UI.priceCard(g, b);
@@ -10225,7 +10661,7 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
         <div class="row small" style="margin-top:4px"><span>Upkeep</span><select data-change="reSet" data-k="upkeep" data-h="${h.id}">${['low', 'normal', 'high'].map((x) => `<option${h.upkeep === x ? ' selected' : ''}>${x}</option>`).join('')}</select>
         <span>Insured</span><select data-change="reSet" data-k="insured" data-h="${h.id}"><option value="1"${h.insured ? ' selected' : ''}>yes</option><option value="0"${!h.insured ? ' selected' : ''}>no</option></select></div>
         ${UI.rentRows(g, h)}${UI.unitsHtml(g, h)}
-        <div class="btns">${!h.flip && !h.dev && h.kind !== 'land' ? UI.btn('Renovate…', 'reFlip', h.id, 'sm') : ''}${h.kind === 'land' && !h.dev ? UI.btn('Develop…', 'reDev', h.id, 'sm') : ''}
+        <div class="btns">${!h.flip && !h.dev && h.kind !== 'land' ? UI.btn('Renovate…', 'reFlip', h.id, 'sm') : ''}${h.kind === 'land' && !h.dev ? (UI.landLeaseBtns ? UI.landLeaseBtns(g, h) : '') + UI.btn('Develop…', 'reDev', h.id, 'sm') : ''}
         ${h.mode === 'sale' ? UI.btn('Unlist', 'reDo', `${h.id}|unlist`, 'sm') : !h.flip && !h.dev ? UI.btn('List at value', 'reDo', `${h.id}|list`, 'sm') + UI.btn('List +10%', 'reDo', `${h.id}|list110`, 'sm') : ''}
         ${h.mode === 'hold' && h.units && !h.flip ? UI.btn('Start renting', 'reDo', `${h.id}|rent`, 'sm') : ''}
         ${UI.btn('Refinance', 'reDo', `${h.id}|refi`, 'sm')}${UI.btn(`Quick sale (${m(v * 0.9 * (1 - TG.CONFIG.property.sellCostPct))})`, 'reDo', `${h.id}|quick`, 'sm badb')}</div></details>`;
@@ -10235,7 +10671,7 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
       const k = RC.kinds[l.kind]; const ltv = k.commercial ? 0.75 : 0.8; const down = Math.round(l.price * (1 - ltv) + l.price * TG.CONFIG.property.buyCostPct);
       const rent = l.units ? TG.RE.marketRent(g, l) : 0; const fees = Math.round(l.price * TG.CONFIG.property.buyCostPct); const cashAll = l.price + fees; const rc0 = TG.CONFIG.realEstate; const fp = UI.finPreview(g, l.price, ltv, { rent: TG.RE.estRent(g, l), taxPct: rc0.propertyTax, insPct: rc0.insurancePct }, UI.S.finTerm || 300); const nowM = fp.cash; const oddsM = fp.q.block ? 'no chance' : Math.round(fp.q.odds * 100) + '% odds';
       o += `<div class="card"><div class="row sp"><b>${k.icon} ${esc(k.label)}</b><b>${m(l.price)}</b></div><div class="small">${esc(l.name)} · ${esc(TG.CONFIG.locations[l.loc].label)}, ${esc(TG.CONFIG.regions[l.region].label)} · grade ${l.grade} · condition ${Math.round(l.cond)}/100 · ${l.units ? `${l.units} unit(s)` : `${l.acres} acres`}${l.distressed ? ' · ' + UI.pill('distressed', 'warn') : ''}</div>
-        ${l.units ? `<div class="mute">Rent about <b>${m(rent)}/unit</b>${l.units > 1 ? ` × ${l.units} units = <b>${m(rent * l.units)}/mo when full</b>` : '/mo when rented'}, before costs (tax, upkeep, insurance, empty months).</div>` : '<div class="mute">No income: land is for developing.</div>'}
+        ${l.units ? `<div class="mute">Rent about <b>${m(rent)}/unit</b>${l.units > 1 ? ` × ${l.units} units = <b>${m(rent * l.units)}/mo when full</b>` : '/mo when rented'}, before costs (tax, upkeep, insurance, empty months).</div>` : '<div class="mute">Bare land pays nothing until you offer a ground lease (rent to a farmer, a lot, or a billboard) or develop it.</div>'}
         ${l.inspected ? `<div class="ev ${l.found ? 'bad' : 'good'}">${l.found ? `Inspection found hidden problems (~${m(l.hidden * l.price)})` : 'Inspection found nothing major'}</div>` : ''}
         <div class="mute">Cash price ${m(l.price)} + closing ${m(fees)} = ${m(cashAll)}. With a mortgage you pay ${m(nowM)} now (down payment + closing + loan fee), then ${m(fp.total)}/mo.</div>
         ${g.cash < nowM ? `<div class="small bad">Need ${m(nowM - g.cash)} more cash for the mortgage.</div>` : g.cash < cashAll ? `<div class="small mute">Need ${m(cashAll - g.cash)} more to pay all cash.</div>` : ''}
@@ -10918,7 +11354,7 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
       for (const k of ['crops', 'orchard']) if (A[k].acres && A[k].soil < 0.5) out.push(['🧪', `${M.areaLabel(k)} soil is ${U.pct(A[k].soil)}: nobody sprays unless you do.`, 'tab', 'biz:model']);
     }
     if (!out.length) return '';
-    return `<div class="card"><h3>✋ You must do this yourself</h3><div class="mute">No manager for these jobs. Hire a GM / ops manager / mechanic to hand them off.</div>${out.map(([i, t, a, arg], n) => `<div class="irow"><span class="ic">${i}</span><span class="lb">${esc(t)}</span>${a ? UI.btn('Go', a, arg, 'xs') : ''}</div>`).join('')}</div>`;
+    return `<div class="card"><h3>✋ You must do this yourself</h3><div class="mute">No manager for these jobs. Hire a GM, a mechanic, or the people manager to hand them off.</div>${out.map(([i, t, a, arg], n) => `<div class="irow"><span class="ic">${i}</span><span class="lb">${esc(t)}</span>${a ? UI.btn('Go', a, arg, 'xs') : ''}</div>`).join('')}</div>`;
   };
 
   // ================= 📊 REPORTS TAB (results and forecasts live here; the Now tab is for doing) =================
@@ -11900,9 +12336,62 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
   };
 
   const showNotes = () => {
-    const g = TG.G; if (!g || g.v14notes || g.v13notes || !g.v15notes || !g.v15notes.length || document.getElementById('modal')) return;
+    const g = TG.G; if (!g || g.v16notes || g.v14notes || g.v13notes || !g.v15notes || !g.v15notes.length || document.getElementById('modal')) return;
     const notes = g.v15notes; g.v15notes = null; UI.save();
     UI.modal('🆕 Game updated (v15)', `<div class="card">${notes.map((n) => `<div class="ev info">${esc(n)}</div>`).join('')}<div class="btns">${UI.btn('OK', 'closeModal', null, 'pri')}</div></div>`);
+  };
+  const r0 = UI.render; UI.render = () => { r0(); try { showNotes(); } catch (e) { console.error(e); } };
+})();
+
+</script>
+<script>/* js/ui/ui-v16.js */
+/* ui-v16.js - the second income line on each business, ground rent on bare land, the v16 note. */
+(function () {
+  const TG = globalThis.TG; const UI = TG.UI, U = TG.U; const esc = UI.esc; const m = (x) => U.money(x);
+  const V = () => TG.V16;
+
+  UI.sideCard = (g, b) => {
+    const spec = V().spec(b); if (!spec) return '';
+    V().ensure(b);
+    const lv = V().lv(b);
+    const p = V().preview(g, b);
+    const last = (b.side && b.side.last) || {};
+    const choices = spec.choices.map((label, i) => UI.btn(label, 'sideLv', String(i), 'xs' + (i === lv ? ' pri' : ''))).join('');
+    const money = p ? `<div class="tiles">${UI.tile('sdR' + b.id, '💵', m(p.rev), 'Expected in', p.net >= 0 ? 'g' : 'y', 'About what this line brings in next month at the setting you are on.')}${UI.tile('sdC' + b.id, '🧾', m(p.cost), 'Expected cost', '', 'Its own costs, not the main line.')}${UI.tile('sdN' + b.id, '📊', (p.net >= 0 ? '+' : '−') + m(Math.abs(p.net)), 'Expected left', p.net >= 0 ? 'g' : 'r', 'In minus cost. A miss makes it worse. The odds are below.')}</div>` : '';
+    return `<div class="card" id="sideCard"><h3 style="margin-top:0">${spec.icon} ${esc(spec.name)} ${UI.tipBtn('side' + b.id)}</h3>${UI.tipLine('side' + b.id, spec.help)}
+      <div class="small">Main line: <b>${esc(spec.primary)}</b>. This line is separate. The price and the cost below are for the setting that is on now.</div>
+      ${money}
+      <div class="small">${p ? `Miss odds about ${U.pct(p.miss, 0)}. ${esc(p.why)}` : ''}</div>
+      ${last.rev ? `<div class="small mute">Last month this line took in ${m(last.rev)} and cost ${m(last.cost || 0)}.${b.sideRep && b.sideRep[spec.name] ? ' ' + esc(b.sideRep[spec.name]) : ''}</div>` : (b.sideRep && b.sideRep[spec.name] ? `<div class="small mute">${esc(b.sideRep[spec.name])}</div>` : '')}
+      <div class="btns">${choices}</div></div>`;
+  };
+  UI.A.sideLv = (v) => {
+    const b = TG.B.get(TG.G, UI.bizId); if (!b) return;
+    const spec = V().spec(b); V().ensure(b); b.side.lv = Number(v);
+    const p = V().preview(TG.G, b);
+    UI.toast(p ? `${spec.choices[b.side.lv]}: about ${m(p.rev)} in, ${m(p.cost)} cost, miss ${U.pct(p.miss, 0)}.` : 'Saved.');
+    UI.refresh();
+  };
+
+  UI.landLeaseBtns = (g, h) => {
+    const L = TG.CONFIG.v16.land; const lv = h.leaseLv | 0;
+    const ask = lv ? TG.RE.value(g, h) * L.rate[lv] / 12 : 0;
+    const btns = L.labels.map((label, i) => UI.btn(label, 'landLv', `${h.id}|${i}`, 'xs' + ((h.leaseLv | 0) === i ? ' pri' : ''))).join('');
+    return `<div class="ev" id="landLease"><b>🗺️ Ground lease</b>
+      <div class="small">${lv ? `Asking ${m(ask)}/mo. Odds a tenant is here: ${U.pct(L.occ[lv], 0)}. Odds they leave: ${U.pct(L.leave[lv], 0)} a month.${h.ground ? ' Someone is paying ' + m(h.ground.rent) + '.' : ' Empty right now.'}` : 'Off. The land only costs tax until you lease it or develop it.'}</div>
+      <div class="btns">${btns}</div></div>`;
+  };
+  UI.A.landLv = (arg) => {
+    const [id, lv] = String(arg).split('|');
+    const r = V().setLease(TG.G, id, Number(lv));
+    UI.toast(r.ok ? (r.ask ? `Ground rent ${m(r.ask)}/mo, about ${U.pct(r.occ, 0)} odds it fills.` : 'Ground lease off.') : 'Not land.');
+    UI.refresh();
+  };
+
+  const showNotes = () => {
+    const g = TG.G; if (!g || !g.v16notes || !g.v16notes.length || document.getElementById('modal')) return;
+    const notes = g.v16notes; g.v16notes = null; UI.save();
+    UI.modal('🆕 Game updated (v16)', `<div class="card">${notes.map((n) => `<div class="ev info">${esc(n)}</div>`).join('')}<div class="btns">${UI.btn('OK', 'closeModal', null, 'pri')}</div></div>`);
   };
   const r0 = UI.render; UI.render = () => { r0(); try { showNotes(); } catch (e) { console.error(e); } };
 })();

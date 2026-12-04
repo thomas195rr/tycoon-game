@@ -166,7 +166,7 @@
       for (const k of ['crops', 'orchard']) if (A[k].acres && A[k].soil < 0.5) out.push(['🧪', `${M.areaLabel(k)} soil is ${U.pct(A[k].soil)}: nobody sprays unless you do.`, 'tab', 'biz:model']);
     }
     if (!out.length) return '';
-    return `<div class="card"><h3>✋ You must do this yourself</h3><div class="mute">No manager for these jobs. Hire a GM / ops manager / mechanic to hand them off.</div>${out.map(([i, t, a, arg], n) => `<div class="irow"><span class="ic">${i}</span><span class="lb">${esc(t)}</span>${a ? UI.btn('Go', a, arg, 'xs') : ''}</div>`).join('')}</div>`;
+    return `<div class="card"><h3>✋ You must do this yourself</h3><div class="mute">No manager for these jobs. Hire a GM, a mechanic, or the people manager to hand them off.</div>${out.map(([i, t, a, arg], n) => `<div class="irow"><span class="ic">${i}</span><span class="lb">${esc(t)}</span>${a ? UI.btn('Go', a, arg, 'xs') : ''}</div>`).join('')}</div>`;
   };
 
   // ================= 📊 REPORTS TAB (results and forecasts live here; the Now tab is for doing) =================

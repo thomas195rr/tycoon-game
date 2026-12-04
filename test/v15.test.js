@@ -20,7 +20,7 @@ ok(TG.D.COVER.hire[0] === 'hr' && TG.D.COVER.stock[0] === 'gm' && TG.D.COVER.bro
   const b2 = g2.businesses[0];
   ok(b2.spec.gm && b2.spec.gm.skill === 77 && !b2.spec.ops, 'Ops manager becomes the GM and keeps skill');
   ok(b2.spec.people && b2.spec.people.skill === 64 && !b2.spec.safety, 'Safety officer becomes the people manager and keeps skill');
-  ok(g2.v === 15 && g2.v15notes && g2.v15notes.length >= 2, 'v14 save gets a v15 note');
+  ok(g2.v >= 15 && g2.v15notes && g2.v15notes.length >= 2, 'v14 save gets a v15 note');
 }
 
 {
