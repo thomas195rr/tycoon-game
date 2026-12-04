@@ -1,0 +1,23 @@
+v16 stream check: 12 seeds x 48 months. Off / Steady / Push on the second line. Same careful habits otherwise.
+business          off cagr   steady    push    steady side $   push beats steady?
+cafe                14.7%      9.8%      3.8%        250,569   no
+foodtruck           14.7%     19.4%     19.9%        581,662   no
+bakery               6.6%      2.5%      2.8%        104,504   no
+salon               17.4%     11.0%     19.9%        143,365   YES
+carwash             21.8%     25.1%     24.5%        448,535   no
+lawn                17.6%     25.5%     24.2%        570,456   no
+auto                13.5%     17.9%      0.2%        198,510   no
+gym                  7.3%      6.3%    -15.5%        157,294   no
+freight              1.2%      0.9%     -1.8%        137,630   no
+brand                0.6%      9.8%      6.9%        614,150   no
+hotel                0.3%      0.8%      0.7%      1,135,570   no
+law                  5.3%      6.7%      5.8%        856,166   no
+clinic               5.1%      6.9%      8.4%        901,593   no
+construction         9.2%     28.2%     32.0%        206,806   no
+factory             12.8%      9.6%      2.8%      3,782,759   no
+tech                 5.6%      3.0%      3.8%      1,551,013   no
+franchise            1.5%      4.7%      3.4%      1,151,948   no
+farm:crops           7.9%      3.4%     -2.0%        223,366   no
+farm:orchard        -1.7%     -8.8%    -18.4%        145,067   no
+farm:cows            6.1%     -3.9%     -5.9%        119,734   no
+Every Steady run showed real money on the second line (tech may wait for launch).

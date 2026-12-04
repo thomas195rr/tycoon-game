@@ -113,6 +113,14 @@ Progress autosaves after every month and every tap, and again when the app is hi
 - **Fix:** 2.5 seconds after start, the boot load fallback no longer swaps the live game for the saved copy.
 - **Tests:** `test/v10.test.js` (rules), `test/v10-ui.test.js` (browser checks at 375 and 1280 px), and `tools/playtest/personas10.js` (5 kid personas plus the "how it should work" checklist, written to `tools/playtest/log10.txt`). `tools/upg-calib.js` prints the payback for each upgrade, and `tools/audit10-table.txt` holds the balance audit.
 
+## Version 16 highlights (each business plays differently)
+
+- **Two ways to get paid.** Every business keeps its main line (drinks, washes, loads, rooms, subscriptions, harvest) and adds a second line with its own control on the Now tab. The card shows the expected money, the cost, and the odds of a miss before you switch it. Steady is the sensible setting. Push can fall through. Off turns that line off.
+- **What the second line is:** cafe catering, food-truck events, bakery wholesale, salon products, car-wash details, lawn season contracts (including snow), auto inspections, gym classes, freight lanes, clothing wholesale, hotel events, law retainers, clinic wellness plans, construction service calls, factory contract runs, tech enterprise contracts, franchise supply sales, and a farm stand with u-pick.
+- **Winnable:** a careful tech company can grow on subscriptions and enterprise deals. A careful street corner is clearly ahead of break-even, and reckless play still goes broke. An orchard can pay once the trees grow, and the stand sells before they are full. Bare land can be offered as a ground lease (rent, with odds) or developed.
+- **Saves:** v15 games upgrade on their own, with a one-time note. The second line starts on Steady. The offline cache is `tycoon-app-v16`.
+- **Tests:** `test/v16.test.js`. `tools/money-check-v16.txt` is the 10-year check. `tools/stream-check-v16.txt` checks that each second line earns.
+
 ## Version 15 highlights (fewer bosses, automatic repairs, a street corner that can pay)
 
 - **Three bosses:** HR does the hiring, wage discounts, and keeping people. The GM buys supplies and fuel and keeps the place running (the Ops manager job is gone). The people manager keeps people safe and in a good mood (the Safety officer job is gone). Accountant, ads, lawyer, property manager, and mechanics stay.

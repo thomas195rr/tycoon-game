@@ -1,0 +1,78 @@
+/* config-v16.js - each business's own second way to make money.
+   The first way is the one the business already runs (counter, loads, rooms, subscriptions...).
+   This is the second way: its own lever, its own price, its own cost line, its own miss odds. */
+(function () {
+  const C = globalThis.TG.CONFIG;
+  const L = (a, b, c, d) => [a, b, c, d]; // off, light, steady, push
+  C.v16 = {
+    steps: ['Off', 'Light', 'Steady', 'Push'],
+    // shares of capacity held back from the main line (reserve engine)
+    shares: [0, 0.1, 0.2, 0.34],
+    // miss odds by lever. A miss still uses the capacity, but most of that work earns little.
+    miss: [0, 0.04, 0.1, 0.32],
+    land: {
+      // yearly rent / value when a tenant is in place. Occupancy falls as the ask rises.
+      rate: [0, 0.045, 0.07, 0.11],
+      occ: [0, 0.94, 0.86, 0.42],
+      leave: [0, 0.02, 0.03, 0.08],
+      labels: ['No lease', 'Cheap ground rent', 'Market ground rent', 'Greedy ask'],
+    },
+    biz: {
+      cafe: { engine: 'reserve', icon: '🍱', name: 'Catering', line: 'Catering', costLine: 'Catering food', primary: 'Drinks & counter food',
+        mult: 1.45, cogs: 0.5, quirk: 'fridge', shares: [0, 0.06, 0.12, 0.22], choices: L('No catering', 'A few offices', 'Steady catering', 'Every morning'),
+        help: 'The counter sells drinks and food. Catering reserves part of the morning for office trays: a higher price, more food cost, and a chance the office cancels. A broken fridge spoils trays.' },
+      foodtruck: { engine: 'reserve', icon: '🎪', name: 'Booked events', line: 'Event sales', costLine: 'Event food', primary: 'Street meals',
+        mult: 1.4, cogs: 0.42, quirk: 'weather', choices: L('Street only', 'One event', 'Steady events', 'Events most days'),
+        help: 'Street meals are the daily line. Booked events pay more per plate but bad weather cancels them, and those hours are not on the street.' },
+      bakery: { engine: 'reserve', icon: '🏪', name: 'Wholesale', line: 'Wholesale bread', costLine: 'Wholesale ingredients', primary: 'Counter baking',
+        mult: 0.95, cogs: 0.18, quirk: 'returns', shares: [0, 0.05, 0.1, 0.18], choices: L('Counter only', 'A few cafes', 'Steady wholesale', 'Ovens for shops'),
+        help: 'The counter sells fresh baking. Wholesale sells loaves to cafes at a lower price with less waste, unless a cafe sends them back.' },
+      salon: { engine: 'addon', icon: '🧴', name: 'Retail shelf', line: 'Product sales', costLine: 'Product cost', primary: 'Cuts & color',
+        ticket: 22, conv: [0, 0.12, 0.28, 0.55], cogs: 0.5, quirk: 'pushy', choices: L('No shelf', 'Mention it', 'Offer at the chair', 'Push every client'),
+        help: 'Stylists sell the haircut. The shelf sells shampoo and color to take home. Pushing too hard gets returns and unhappy clients.' },
+      carwash: { engine: 'reserve', icon: '✨', name: 'Detail packages', line: 'Detail sales', costLine: 'Detail supplies', primary: 'Washes',
+        mult: 1.65, cogs: 0.35, quirk: 'indoor', choices: L('Washes only', 'Offer details', 'Steady details', 'Detail first'),
+        help: 'The tunnel sells quick washes. Details take a bay and pay much more. They still happen in the rain, unlike the tunnel line.' },
+      lawn: { engine: 'reserve', icon: '❄️', name: 'Season contracts', line: 'Contract work', costLine: 'Contract materials', primary: 'One-off yards',
+        mult: 1.15, cogs: 0.2, quirk: 'snow', winter: 1.45, choices: L('Call-outs only', 'A few contracts', 'Steady contracts', 'Contracts first'),
+        help: 'Crews mow yards one by one. Season contracts (mow, plant, and snow) pay every month. Winter snow is the contract line’s busy season.' },
+      auto: { engine: 'reserve', icon: '🔎', name: 'Inspections', line: 'Inspection fees', costLine: 'Inspection supplies', primary: 'Repairs',
+        mult: 0.55, cogs: 0.08, quirk: 'steady', choices: L('Repairs only', 'A few slots', 'Inspection mornings', 'Inspections first'),
+        help: 'Techs sell repairs (parts and labor). Inspections are a cheaper, steadier bay: less parts cost, less money per car.' },
+      gym: { engine: 'reserve', icon: '🧑‍🏫', name: 'Classes & training', line: 'Class fees', costLine: 'Class costs', primary: 'Memberships',
+        mult: 1.35, cogs: 0.22, quirk: 'morale', choices: L('Memberships only', 'A few classes', 'Daily classes', 'Training floor'),
+        help: 'Members pay every month to use the gym. Classes and personal training are a second ticket. They flop when the coaches are unhappy.' },
+      freight: { engine: 'reserve', icon: '🛣️', name: 'Dedicated lanes', line: 'Lane contracts', costLine: 'Lane fuel & tolls', primary: 'Spot loads',
+        mult: 0.88, cogs: 0.38, quirk: 'penalty', choices: L('Spot market', 'One lane', 'Steady lanes', 'Lanes first'),
+        help: 'Spot loads pay the market rate and can sit empty. A dedicated lane pays a bit less every month, and missing it costs a penalty.' },
+      brand: { engine: 'reserve', icon: '🏬', name: 'Wholesale accounts', line: 'Wholesale sales', costLine: 'Wholesale cost', primary: 'Online shop',
+        mult: 0.7, cogs: 0.5, quirk: 'returns', needsMain: true, choices: L('Online only', 'A few stores', 'Steady wholesale', 'Stores first'),
+        help: 'The website sells to shoppers. Wholesale sells cases to stores at a lower price. Stores can send unsold clothes back.' },
+      hotel: { engine: 'reserve', icon: '🎤', name: 'Meetings & events', line: 'Event revenue', costLine: 'Event costs', primary: 'Room nights',
+        mult: 1.45, cogs: 0.38, quirk: 'rep', choices: L('Rooms only', 'Small meetings', 'Steady events', 'Events first'),
+        help: 'Rooms are rented by the night. Meetings and parties pay more per square foot and cancel when your name is weak.' },
+      law: { engine: 'reserve', icon: '📄', name: 'Retainers', line: 'Retainer fees', costLine: 'Retainer work', primary: 'Case fees',
+        mult: 0.78, cogs: 0.12, quirk: 'steady', choices: L('Cases only', 'A few clients', 'Steady retainers', 'Retainer firm'),
+        help: 'Cases pay when the work is done (and sometimes late). Retainers pay every month for a block of hours, at a lower rate, and rarely disappear.' },
+      clinic: { engine: 'members', icon: '💚', name: 'Wellness plans', line: 'Wellness plans', costLine: 'Wellness supplies', primary: 'Visits',
+        fee: 42, upkeep: 8, join: [0, 0.012, 0.028, 0.06], leave: [0, 0.035, 0.04, 0.09], choices: L('Visits only', 'Mention plans', 'Offer plans', 'Sign everyone'),
+        help: 'Visits are paid by the appointment. Wellness plans are a monthly fee from patients who stay. Signing everyone causes more of them to quit.' },
+      construction: { engine: 'idle', icon: '🔧', name: 'Service calls', line: 'Service calls', costLine: 'Service materials', primary: 'Building jobs',
+        rate: 8000, cogs: 0.22, take: [0, 0.45, 0.8, 1], choices: L('Big jobs only', 'A few calls', 'Steady service', 'Service crew'),
+        help: 'Big jobs are the bids. Service calls (leaks, small fixes) use crew that would otherwise stand around. They pay less per hour and use fewer materials.' },
+      factory: { engine: 'reserve', icon: '📦', name: 'Contract runs', line: 'Contract manufacturing', costLine: 'Contract materials', primary: 'Own products',
+        mult: 0.86, cogs: 0.72, quirk: 'steady', needsMain: true, choices: L('Own brand only', 'One contract', 'Steady contracts', 'Contract plant'),
+        help: 'The plant sells what it makes. A contract run makes someone else’s product: a lower price, materials still due, and the line is reserved for them.' },
+      tech: { engine: 'deals', icon: '🏢', name: 'Enterprise contracts', line: 'Enterprise contracts', costLine: 'Implementation', primary: 'Subscriptions',
+        pitch: [0, 1, 1, 2], pitchCost: 4500, term: 18, payBase: 11000, payPerUser: 0.12, payCap: 42000, impl: 1.15, start: 0,
+        choices: L('Subscriptions only', 'One pitch', 'Steady pitches', 'Pitch everyone'),
+        help: 'Subscriptions are the monthly app fee. Enterprise contracts are bigger checks for a year and a half, after a pitch that often fails. Pitch once you have users. Pitching everyone is sloppy and lands less often.' },
+      franchise: { engine: 'markup', icon: '📦', name: 'Supplies to owners', line: 'Supply sales', costLine: 'Supply shipping', primary: 'Royalties & fees',
+        base: 9000, markup: [0, 0.08, 0.18, 0.42], ship: 0.04, choices: L('Fees only', 'Low markup', 'Fair markup', 'High markup'),
+        help: 'Franchisees pay royalties and an opening fee. They also buy required supplies from you. A fair markup earns. A high markup makes owners quit.' },
+      farm: { engine: 'stand', icon: '🧺', name: 'Farm stand & u-pick', line: 'Farm stand', costLine: 'Stand waste', primary: 'Wholesale harvest',
+        share: [0, 0.1, 0.22, 0.45], premium: 0.6, visit: 7, choices: L('Wholesale only', 'Stand on weekends', 'Steady stand', 'Stand first'),
+        help: 'Harvest and cattle sell to wholesalers. The stand and u-pick sell the same food for more, to fewer people. Too big a stand wastes what visitors do not buy. Young orchards can still sell u-pick visits before the trees are full.' },
+    },
+  };
+})();

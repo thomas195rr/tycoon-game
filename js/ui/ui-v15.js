@@ -64,7 +64,7 @@
   };
 
   const showNotes = () => {
-    const g = TG.G; if (!g || g.v14notes || g.v13notes || !g.v15notes || !g.v15notes.length || document.getElementById('modal')) return;
+    const g = TG.G; if (!g || g.v16notes || g.v14notes || g.v13notes || !g.v15notes || !g.v15notes.length || document.getElementById('modal')) return;
     const notes = g.v15notes; g.v15notes = null; UI.save();
     UI.modal('🆕 Game updated (v15)', `<div class="card">${notes.map((n) => `<div class="ev info">${esc(n)}</div>`).join('')}<div class="btns">${UI.btn('OK', 'closeModal', null, 'pri')}</div></div>`);
   };
