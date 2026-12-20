@@ -177,9 +177,9 @@
   UI.reportsTab = (g, b) => {
     const h = b.hist, last = h[h.length - 1];
     const lastP = last ? last.profit : null;
-    let o = `<div class="tiles">${UI.tile('rpP' + b.id, '💰', last ? (lastP >= 0 ? '+' : '−') + m(Math.abs(lastP)) : '–', 'Last month', last ? (lastP >= 0 ? 'g' : 'r') : '', 'Profit after the month’s costs.')}
+    let o = `<div class="tiles">${UI.tile('rpP' + b.id, '💰', last ? (lastP >= 0 ? '+' : '−') + m(Math.abs(lastP)) : '–', 'Profit last month', last ? (lastP >= 0 ? 'g' : 'r') : '', 'Profit after wages, supplies, rent, loan payments and fees. Matches the monthly money report.')}
       ${UI.tile('rpR' + b.id, '⭐', Math.round(b.rep), 'Reputation', '', 'What customers think.')}
-      ${UI.tile('rpC' + b.id, '📈', b.revAvg ? m(b.revAvg) : '–', 'Sales lately', '', 'Average revenue of the last few months.')}</div>`;
+      ${UI.tile('rpC' + b.id, '📈', last ? m(last.rev) : (b.revAvg ? m(b.revAvg) : '–'), 'Revenue last month', '', 'Sales before costs. Profit is the headline.')}</div>`;
     o += UI.flowCard(g, b);
     const risks = TG.B.topRisks(g, b).slice(0, 8);
     o += UI.fold('rpMore' + b.id, '🔮 Forecast, sales detail, and risks', (UI.forecastCard(g, b) || '') + (UI.salesCard(g, b) || '') + `<div class="card"><h3>⚠️ Risks next month</h3><table>${risks.map((r) => `<tr><td>${esc(r.label)}<div class="mute">${esc(r.why)}</div></td><td class="n">${UI.risk(r.p)}</td></tr>`).join('') || '<tr><td class="mute">Nothing notable.</td></tr>'}</table></div>`);

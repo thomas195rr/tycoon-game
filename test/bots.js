@@ -71,7 +71,12 @@ module.exports = function makeBots(TG) {
     if (b.stock && !TG.D.handler(g, b, 'stock') && g.cash > 5000) { const q = TG.ST.suggest(b, g); if (q > 0) TG.ST.buy(g, b, q); }
     // fill staff to plan
     const plan = TG.M.needs(g, b);
-    for (const n of plan.staff) { const have = b.staff.filter((e) => e.role === n.role).length; if (have < n.count && g.cash > 15000) hireBest(g, b, n.role); }
+    if (b.mainOn !== false) for (const n of plan.staff) { const have = b.staff.filter((e) => e.role === n.role).length; if (have < n.count && g.cash > 15000) hireBest(g, b, n.role); }
+    if (b.div2 && b.div2.open && !b.div2.paused && TG.V17 && TG.V17.spec(b)) {
+      const s = TG.V17.spec(b);
+      for (const role in s.roles) { const have = b.staff.filter((e) => e.role === role).length; const want = s.roles[role].key ? 2 : 1; if (have < want && g.cash > 15000) hireBest(g, b, role); }
+      if (!TG.D.handler(g, b, 'stock')) TG.V17.buyStock(g, b, TG.V17.suggestStock(b) || 10);
+    }
     // GM once it pays for itself
     const p12 = U.sum(b.hist.slice(-12), (x) => x.profit - Math.max(0, (x.lines && x.lines['Lucky breaks']) || 0)) / 12; // one-off windfalls don't pay a salary
     if (!b.spec.gm && age > 12 && p12 > ({ small: 14000, between: 25000, corp: 30000 }[TG.CONFIG.businesses[b.type].tier] || 14000)) hireBest(g, b, 'gm');

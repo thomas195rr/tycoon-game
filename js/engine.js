@@ -1,7 +1,7 @@
 /* engine.js - game creation, the monthly turn, time skip, reports, achievements, leaderboard, save/load. */
 (function () {
   const TG = globalThis.TG; const R = TG.R, U = TG.U;
-  const VERSION = 16;
+  const VERSION = 17;
   TG.VERSION = VERSION;
 
   // ================= REPORT HELPERS =================

@@ -30,7 +30,7 @@
   function overview(g, b) {
     const d = TG.B.def(b), lc = UI.lc(b); const h = b.hist; const last = h[h.length - 1];
     let o = `<div class="tiles">
-      ${(() => { const v = last ? (last.cash != null ? last.cash : last.profit) : null; return UI.tile('t_profit', '💰', last ? (v >= 0 ? '+' : '−') + m(Math.abs(v)) : '–', 'Cash made last month (all in)', last ? (v >= 0 ? 'g' : 'r') : '', last ? `Everything this business really cost and made last month, including machines bought, repairs, damage and its loan payments. Profit on paper (without buying machines or paying down loans): ${UI.signed(last.profit).replace(/<[^>]+>/g, '')}.` : 'Not open a full month yet.'); })()}
+      ${(() => { const v = last ? (last.profit != null ? last.profit : last.cash) : null; return UI.tile('t_profit', '💰', last ? (v >= 0 ? '+' : '−') + m(Math.abs(v)) : '–', 'Profit last month', last ? (v >= 0 ? 'g' : 'r') : '', last ? `Profit after wages, supplies, rent, loan payments and fees. Matches this business in the monthly money report. Cash change (includes buying machines): ${UI.signed(last.cash != null ? last.cash : last.profit).replace(/<[^>]+>/g, '')}. Revenue ${m(last.rev)}.` : 'Not open a full month yet.'); })()}
       ${UI.tile('t_rep', '⭐', Math.round(b.rep), 'Reputation', toneRep(b.rep), 'What customers think of you (0-100). Good quality and fair prices raise it.')}
       ${UI.tile('t_q', '🎯', lc.quality != null ? lc.quality : '–', 'Quality', lc.quality == null ? '' : toneRep(lc.quality), `Staff skill ${lc.skill != null ? lc.skill : '?'}, morale ${lc.morale != null ? lc.morale : '?'}, equipment condition.`)}
       ${(() => { const L = TG.B.live(g, b); const W = ((L && L.work) || []).filter((w) => w.cap > 0 || w.util >= 9); if (!W.length) return ''; const top = W.slice().sort((x, y) => y.util - x.util)[0]; const u = top.util >= 9 ? (top.brk ? 'all broken' : 'none owned') : Math.round(top.util * 100) + '%'; /* v9: say WHY there is no capacity */ return UI.tile('t_cap', top.i || '📊', u, 'Busiest: ' + top.t, top.util > 1 ? 'r' : top.util > 0.9 ? 'y' : 'g', `The busiest part of the business next month: ${top.t} at ${u} of what it can handle. Over 100% = lost sales, unhappy staff and fast wear. See every part under 💪 Work.`); })() || UI.tile('t_cap', '📊', lc.cap ? Math.round((lc.served || 0) / lc.cap * 100) + '%' : '–', 'Busy', lc.cap ? ((lc.served || 0) / lc.cap > 0.95 ? 'y' : 'g') : '', lc.cap ? `This month with your setup as it is now: about ${Math.round(lc.served || 0).toLocaleString()} of ${Math.round(lc.cap).toLocaleString()} possible (updates as soon as you change something). Customers wanted ${Math.round(lc.demand || 0).toLocaleString()}.` : '')}</div>`;
@@ -131,7 +131,7 @@
   function staff(g, b) {
     const d = TG.B.def(b); const C = TG.CONFIG;
     if (!b.target) TG.D.syncTargets(b);
-    const roles = Object.keys(d.roles);
+    const roles = Object.keys(d.roles).concat(b.div2 && b.div2.open && TG.V17 && TG.V17.spec(b) ? Object.keys(TG.V17.spec(b).roles) : []);
     const pay = TG.S.payroll(b); const mor = b.staff.length ? Math.round(U.avg(b.staff, (e) => e.morale)) : '–';
     let o = `<div class="tiles">${UI.tile('stN' + b.id, '👥', b.staff.length, 'People', '', 'Everyone on the crew, not counting managers.')}
       ${UI.tile('stP' + b.id, '💵', m(pay), 'Pay / month', '', 'Wages for the whole team, before payroll tax.')}
@@ -140,10 +140,11 @@
     o += UI.gmOpsCard(g, b);
     o += UI.staffWorkCard(g, b);
     // hire
-    const hr = UI.S.hireRole && (d.roles[UI.S.hireRole] || C.specialists[UI.S.hireRole]) ? UI.S.hireRole : roles[0];
+    const hr = UI.S.hireRole && (d.roles[UI.S.hireRole] || C.specialists[UI.S.hireRole] || (TG.S.roleDef(b, UI.S.hireRole))) ? UI.S.hireRole : roles[0];
     const pool = TG.S.poolFor(g, b, hr);
-    o += `<div class="card" id="hireCard"><h3 style="margin-top:0">➕ Hire</h3><div class="row"><select data-change="hireRole">${roles.map((r) => `<option value="${r}"${r === hr ? ' selected' : ''}>${esc(d.roles[r].label)}</option>`).join('')}<optgroup label="Managers & specialists">${Object.entries(C.specialists).map(([k, s]) => `<option value="${k}"${k === hr ? ' selected' : ''}>${esc(s.label)}${b.spec[k] ? ' (filled)' : ''}</option>`).join('')}</optgroup></select></div>
-      <div class="mute">${esc((C.specialists[hr] || d.roles[hr] || {}).desc || '')}</div>
+    const roleLab = (r) => (d.roles[r] || TG.S.roleDef(b, r) || {}).label || r;
+    o += `<div class="card" id="hireCard"><h3 style="margin-top:0">➕ Hire</h3><div class="row"><select data-change="hireRole">${roles.map((r) => `<option value="${r}"${r === hr ? ' selected' : ''}>${esc(roleLab(r))}${d.roles[r] ? '' : ' · 2nd division'}</option>`).join('')}<optgroup label="Managers & specialists">${Object.entries(C.specialists).map(([k, s]) => `<option value="${k}"${k === hr ? ' selected' : ''}>${esc(s.label)}${b.spec[k] ? ' (filled)' : ''}</option>`).join('')}</optgroup></select></div>
+      <div class="mute">${esc((C.specialists[hr] || d.roles[hr] || TG.S.roleDef(b, hr) || {}).desc || '')}</div>
       ${UI.hrHiring(g, b, hr)}
       <div class="mute">${pool.length} applicant(s) this month. Skill shown is an interview estimate; a background check (${m(C.staff.backgroundCheck)}) reveals the truth.</div>`;
     for (const c of pool) o += `<div class="ev"><div class="row sp"><b>${esc(c.name)}</b><span>${m(c.wage)}/mo</span></div><div class="small">${c.trainee ? `<span class="pill">🌱 trainee: cheap, learns on the job</span> ` : ''}Skill ~${c.skillSeen}${c.revealed.honesty ? ` (true ${c.skill})` : ''} · ${c.years} yrs exp · attitude ${c.attitude} · ${c.persSeen ? `${TG.S.persDef(c).icon} ${TG.S.persDef(c).label}${c.persByHR ? ' (HR read)' : ''}` : '❓ personality unknown'} · 📈 market ~${m(TG.S.mv(g, b, Object.assign({}, c, { skill: c.skillSeen })))}</div><div class="mute">${traitTxt(c)}</div>${candInfo(g, b, c)}${UI.hrCand(c)}
@@ -156,7 +157,7 @@
     const mgrLine = `<div class="ev info">🛠️ Managers order supplies; your crew works the site. ${mh.length ? `${mh.map((h) => `${esc(h.e.name)} (${esc(C.specialists[h.role].label)})`).join(' and ')} also work${mh.length > 1 ? '' : 's'} at ${Math.round(C.staff.mgrWorkFrac * 100)}% of a ${esc(krl)} each: +${TG.S.mgrW(b).toFixed(2)} ${esc(krl)}'s worth of work.` : `A GM also works at ${Math.round(C.staff.mgrWorkFrac * 100)}% of a ${esc(krl)}.`}</div>`;
     o += `<div class="card"><h3 style="margin-top:0">Managers & specialists</h3>${mgrLine}${specs.map(([r, e]) => empRow(b, e, TG.S.roleDef(b, r).label)).join('')}</div>`;
     if (UI.mgrSettings) o += UI.mgrSettings(g, b); // v12: GM job-offer setting + CEO keeps managers hired
-    o += UI.fold('roster' + b.id, `👥 Full roster (${b.staff.length}) — tap to see everyone`, `<div class="card"><h3 style="margin-top:0">Staff (${b.staff.length}) ${UI.tipBtn('stLeg' + b.id)}</h3>${UI.tipLine('stLeg' + b.id, `⭐ skill = how good they are. 💵 what you pay; 📈 market = what other companies would pay them. 🎯 = chance per month another company hires them away (higher when you pay under market, when they are skilled, and for 📈 climbers). Personality: 🤝 loyal (stays cheap) · 🙂 steady · 📈 climber (chases pay) · ❓ not known yet (shows after ~3 months). 🌱 trainee = cheap, low skill, train them up. Tap Manage for training and raises.`)}<div class="small mute">🤝 loyal · 🙂 steady · 📈 climber · ❓ not known yet · 🎯 = chance they get hired away this month</div>${b.staff.length ? b.staff.slice().sort((x, y) => x.role.localeCompare(y.role) || y.skill - x.skill).map((e) => empRow(b, e, d.roles[e.role] ? d.roles[e.role].label : e.role)).join('') : '<div class="mute">No staff. Hire above.</div>'}</div>`);
+    o += UI.fold('roster' + b.id, `👥 Full roster (${b.staff.length}) — tap to see everyone`, `<div class="card"><h3 style="margin-top:0">Staff (${b.staff.length}) ${UI.tipBtn('stLeg' + b.id)}</h3>${UI.tipLine('stLeg' + b.id, `⭐ skill = how good they are. 💵 what you pay; 📈 market = what other companies would pay them. 🎯 = chance per month another company hires them away (higher when you pay under market, when they are skilled, and for 📈 climbers). Personality: 🤝 loyal (stays cheap) · 🙂 steady · 📈 climber (chases pay) · ❓ not known yet (shows after ~3 months). 🌱 trainee = cheap, low skill, train them up. Tap Manage for training and raises.`)}<div class="small mute">🤝 loyal · 🙂 steady · 📈 climber · ❓ not known yet · 🎯 = chance they get hired away this month</div>${b.staff.length ? b.staff.slice().sort((x, y) => x.role.localeCompare(y.role) || y.skill - x.skill).map((e) => empRow(b, e, (TG.S.roleDef(b, e.role) || {}).label || e.role)).join('') : '<div class="mute">No staff. Hire above.</div>'}</div>`);
     return o;
   }
   // ---------- 🧑‍💼 manager: your standing orders (the manager carries them out; skill decides how well) ----------
@@ -180,9 +181,9 @@
       ${!hire || (TG.ST.def(b) && !stockH) ? `<div class="btns">${UI.btn('➕ Hire a GM (supplies, fuel, and keeping the place running)', 'hireRole', 'gm', 'sm pri')}</div>` : ''}</div>`;
     // staffing numbers
     o += `<div class="card"><h3>👥 How many to keep</h3><div class="mute">Your manager hires replacements to keep these numbers.</div>`;
-    for (const r of Object.keys(d.roles)) {
-      const rd = d.roles[r]; const have = b.staff.filter((e) => e.role === r).length; const tgt = b.target[r] || 0;
-      o += UI.irow('tg' + b.id + r, rd.icon || (rd.key ? '⭐' : '🧹'), rd.label, `${have} → ${tgt}`, `${m(rd.wage[0])}-${m(rd.wage[1])}/mo each.${rd.key ? ' Key role: they do the main work.' : ''}`, UI.btn('−', 'tgt', `${r}|-1`, 'xs') + UI.btn('+', 'tgt', `${r}|1`, 'xs'), 'now → keep');
+    for (const r of Object.keys(d.roles).concat(b.div2 && b.div2.open && TG.V17 && TG.V17.spec(b) ? Object.keys(TG.V17.spec(b).roles) : [])) {
+      const rd = d.roles[r] || TG.S.roleDef(b, r); const have = b.staff.filter((e) => e.role === r).length; const tgt = b.target[r] || 0;
+      o += UI.irow('tg' + b.id + r, rd.icon || (rd.key ? '⭐' : '🧹'), rd.label, `${have} → ${tgt}`, `${m(rd.wage[0])}-${m(rd.wage[1])}/mo each.${rd.key ? ' Key role: they do the main work.' : ''}${d.roles[r] ? '' : ' Second division.'}`, UI.btn('−', 'tgt', `${r}|-1`, 'xs') + UI.btn('+', 'tgt', `${r}|1`, 'xs'), 'now → keep');
     }
     const sp = o0.spare || 0;
     o += UI.irow('spr' + b.id, '🛟', 'Keep spare staff', null, 'Your manager adds people when the team has less spare room than this. Spare people cover sick days, so less work is left undone (fewer disasters). They cost wages.',
@@ -349,7 +350,7 @@
       <div class="btns">${Object.entries(C.equipTiers).map(([k, t]) => UI.btn(`${{ used: '♻️', budget: '🧰', standard: '🔧', premium: '💎' }[k] || ''} ${t.label}`, 'eqTierSet', k, 'sm' + (tier === k ? ' pri' : ''))).join('')}${UI.btn(lease ? '📄 Lease ✓' : '📄 Lease', 'eqLeaseSet', null, 'sm' + (lease ? ' pri' : ''))} ${UI.tipBtn('eqhow')}</div>
       ${UI.tipLine('eqhow', `${C.equipTiers[tier].label}: price x${C.equipTiers[tier].price}, breaks x${C.equipTiers[tier].brk}, output x${C.equipTiers[tier].out}. Used gear may hide wear. Lease = ${U.pct(C.equipment.leaseMonthlyPct, 1)} of price a month, repairs included.`)}</div>`;
     const cats = []; const byCat = {};
-    for (const ed of d.equip) { const c = ed.cat || 'other'; if (!byCat[c]) { byCat[c] = []; cats.push(c); } byCat[c].push(ed); }
+    for (const ed of d.equip.concat(b.div2 && b.div2.open && TG.V17 && TG.V17.spec(b) ? TG.V17.spec(b).equip : [])) { const c = ed.cat || (ed.div2 ? 'div2' : 'other'); if (!byCat[c]) { byCat[c] = []; cats.push(c); } byCat[c].push(ed); }
     const pools = E.pools(b).map((p) => p.pool);
     for (const c of cats) {
       const cd = (d.equipCatsLabel && d.equipCatsLabel[c]) || C.equipCats[c] || ['⚙️', 'Other', ''];
@@ -559,7 +560,8 @@
   function own(g, b) {
     const F = TG.F, C = TG.CONFIG.finance; const v = F.bizValue(g, b);
     const prop = g.properties.find((p) => p.id === b.propId);
-    let o = `<div class="card"><div class="kv"><span>Estimated business value</span><span>${m(v)}</span><span>Outside owners</span><span>${U.pct(b.outside || 0)}${b.public ? ' (public)' : ''}</span><span>Sale price (incl. owned property)</span><span>${m(TG.B.saleValue(g, b))}</span></div><div class="mute">Value is based on recent profit, assets and reputation.</div></div>`;
+    const lastP = b.hist.length ? b.hist[b.hist.length - 1].profit : null;
+    let o = `<div class="card"><div class="kv"><span>Profit last month</span><span>${lastP == null ? '–' : UI.signed(Math.round(lastP)).replace(/<[^>]+>/g, '')}</span><span>Estimated business value</span><span>${m(v)}</span><span>Outside owners</span><span>${U.pct(b.outside || 0)}${b.public ? ' (public)' : ''}</span><span>Sale price (incl. owned property)</span><span>${m(TG.B.saleValue(g, b))}</span></div><div class="mute">Value is based on recent profit, assets and reputation. Profit is after wages, supplies, rent and fees.</div></div>`;
     o += `<div class="card"><h3 style="margin-top:0">Raise money</h3><div class="mute">Investors pay cash now and take that share of profits forever (until you buy them back at a premium).</div><div class="btns">${[0.1, 0.2, 0.3].map((p) => { const off = F.investorOffer(g, b, p); return UI.btn(`Sell ${U.pct(p)} for ${m(off.cash)}`, 'invTake', p, 'sm', off.cash < 10000 || (b.outside || 0) + p > 0.9); }).join('')}
       ${UI.btn(`IPO (needs ${m(C.ipoMinValue)} value)`, 'ipo', null, 'sm', b.public || v < C.ipoMinValue)}${UI.btn(`Buy back (${m(v * (b.outside || 0) * 1.2)})`, 'buyBack', null, 'sm', !b.outside)}</div></div>`;
     o += `<div class="card"><h3 style="margin-top:0">Exit</h3><div class="btns">${UI.btn(`Sell business ${m(TG.B.saleValue(g, b))}`, 'bizSell', null, 'sm')}${UI.btn('Close (sell equipment, keep property)', 'bizClose', null, 'sm')}${UI.btn('Business bankruptcy', 'bizBk', null, 'sm badb')}</div>

@@ -78,6 +78,8 @@ select { max-width: 100%; }
 .row > select { min-width: 0; flex: 1 1 160px; }
 /* --- v2 icon-first pieces --- */
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+#divSwitch { padding: 8px 10px; }
+#divSwitch .btns { margin-top: 4px; }
 @media (min-width: 560px) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .tile { background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 8px 10px; text-align: center; cursor: pointer; }
 .tile .ti { font-size: 32px; line-height: 1.1; } .tile .tv { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; } .tile .tl { font-size: 13px; color: var(--mute); font-weight: 800; }

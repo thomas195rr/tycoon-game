@@ -92,6 +92,8 @@ select { max-width: 100%; }
 .row > select { min-width: 0; flex: 1 1 160px; }
 /* --- v2 icon-first pieces --- */
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+#divSwitch { padding: 8px 10px; }
+#divSwitch .btns { margin-top: 4px; }
 @media (min-width: 560px) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .tile { background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 8px 10px; text-align: center; cursor: pointer; }
 .tile .ti { font-size: 32px; line-height: 1.1; } .tile .tv { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; } .tile .tl { font-size: 13px; color: var(--mute); font-weight: 800; }
@@ -2041,6 +2043,273 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
     },
     crimeMgr: {
       boss: { icon: '🕶️', label: 'Street boss', wage: [5500, 14000], desc: 'Buys product for what your clients want and replaces crew who leave. Without one, nothing on the street is ordered for you.' },
+    },
+  };
+})();
+
+</script>
+<script>/* js/config-v17.js */
+/* config-v17.js - a real second division for every business.
+   Opening one costs money. It has its own staff, gear, supplies, price, customers and upgrades.
+   The farm already has three sides (cows, crops, orchard); those stay the model. */
+(function () {
+  const C = globalThis.TG.CONFIG;
+  const R = (id, label, wage, cap, extra) => Object.assign({ label, wage, cap, key: true, min: 0 }, extra || {});
+  const E = (id, label, price, cap, extra) => Object.assign({ id, label, price, cap, brk: 0.012, life: 96, div2: true }, extra || {});
+  const U = (id, label, cost, monthly, txt, fx) => Object.assign({ id, label, cost, monthly: monthly || 0, txt }, fx || {});
+
+  C.v17 = {
+    farmAreas: [
+      { id: 'cows', icon: '🐄', name: 'Cows', help: 'Milk and beef. Cows eat grass, then feed you buy. Calves grow up. Old cows can be sold.' },
+      { id: 'crops', icon: '🌾', name: 'Crops', help: 'Plant in spring, harvest in fall. Seed, soil and water decide the crop.' },
+      { id: 'orchard', icon: '🍎', name: 'Orchard', help: 'Trees take years to fill. Once they do, fruit sells at harvest. A farm stand can sell some fruit to visitors.' },
+    ],
+    stand: { setup: 18000, staff: 1, visit: 9, share: 0.22, premium: 0.55 },
+    div: {
+      cafe: {
+        icon: '🍱', name: 'Catering kitchen', main: 'Cafe counter', engine: 'service',
+        setup: 32000, space: 700, ticket: 24, demand: 1500, season: [0.85, 0.85, 1, 1.05, 1.1, 1.05, 0.95, 0.95, 1.1, 1.15, 1.2, 1.25],
+        stock: { label: 'Catering food', icon: '🥗', unitCost: 7.2, cap: 1400, spoil: 0.18 },
+        roles: { catcook: R('catcook', 'Catering cook', [2500, 4200], 700) },
+        equip: [E('catoven', 'Catering oven & warmers', 16000, 1400, { critical: true }), E('catvan', 'Catering van', 22000, 1200)],
+        miss: 0.08, missWhy: 'An office cancels, or trays spoil if nobody packed them cold.',
+        upgrades: [
+          U('catmenu', 'Office lunch menu', 4000, 80, 'More offices order. Demand +12%.', { demand: 0.12 }),
+          U('catcold', 'Cold-pack station', 6500, 40, 'Fewer spoiled trays. Miss odds drop.', { missCut: 0.45 }),
+          U('catroute', 'Delivery route board', 3500, 60, 'The van covers more drops. Capacity +15%.', { cap: 0.15 }),
+        ],
+        help: 'The counter sells drinks. The catering kitchen cooks trays for offices and parties. It needs its own cooks, oven, van and food. An office can cancel. Without a manager you buy the food yourself.',
+      },
+      foodtruck: {
+        icon: '🎪', name: 'Event catering', main: 'Street truck', engine: 'jobs',
+        setup: 24000, space: 400, ticket: 22, demand: 0,
+        stock: { label: 'Event food', icon: '🍔', unitCost: 8.5, cap: 900, spoil: 0.2 },
+        roles: { evcook: R('evcook', 'Event cook', [2400, 4000], 280) },
+        equip: [E('evkit', 'Event serving kit', 9000, 400, { critical: true }), E('evtrailer', 'Event trailer', 18000, 500)],
+        jobs: { n: [2, 4], value: [4200, 11000], months: [1, 1], crew: [1, 2], late: 0.25 },
+        miss: 0.12, missWhy: 'Bad weather or a late crew can cancel or cut an event.',
+        upgrades: [
+          U('evbook', 'Event booking page', 2500, 50, 'More events ask for a quote. +1 quote most months.', { extraJob: 1 }),
+          U('evtent', 'Weather tent', 7000, 30, 'Rain cancels fewer events.', { missCut: 0.5 }),
+          U('evmenu', 'Party menu', 3000, 40, 'Quotes pay about 10% more.', { ticket: 0.1 }),
+        ],
+        help: 'The truck sells on the street. Event catering books parties and festivals. You (or a GM) accept quotes. Weather can cancel. Food and cooks are separate from the truck.',
+      },
+      bakery: {
+        icon: '🏪', name: 'Wholesale bakery', main: 'Bakery counter', engine: 'service',
+        setup: 36000, space: 800, ticket: 5.6, demand: 5200, season: [1, 1, 1, 1, 1, 0.95, 0.9, 0.9, 1.05, 1.1, 1.15, 1.25],
+        stock: { label: 'Wholesale flour & fillings', icon: '🌾', unitCost: 1.15, cap: 7000, spoil: 0.08 },
+        roles: { wbaker: R('wbaker', 'Wholesale baker', [2700, 4500], 2800) },
+        equip: [E('wdeck', 'Wholesale deck oven', 22000, 5600, { critical: true }), E('wrack', 'Sheet-pan racks', 4000, 5600)],
+        miss: 0.07, missWhy: 'A cafe can send unsold loaves back.',
+        upgrades: [
+          U('wstand', 'Standing cafe orders', 5000, 90, 'Cafes reorder. Demand +14%.', { demand: 0.14 }),
+          U('wnight', 'Night bake shift plan', 2000, 70, 'Ovens run longer. Capacity +12%.', { cap: 0.12 }),
+          U('wpack', 'Return-proof packing', 3500, 40, 'Fewer loaves come back.', { missCut: 0.4 }),
+        ],
+        help: 'The counter sells fresh baking. Wholesale bakes loaves for cafes at a lower price. It needs its own bakers, oven and flour. Some orders come back.',
+      },
+      salon: {
+        icon: '💆', name: 'Spa rooms', main: 'Hair salon', engine: 'service',
+        setup: 28000, space: 500, ticket: 88, demand: 340, season: [0.9, 0.95, 1, 1, 1.05, 1.05, 1, 1, 1, 1.05, 1.1, 1.2],
+        stock: { label: 'Spa oils & linens', icon: '🧴', unitCost: 14, cap: 400, spoil: 0.04 },
+        roles: { therap: R('therap', 'Spa therapist', [2600, 4800], 180) },
+        equip: [E('spatab', 'Massage tables & rooms', 8000, 360, { critical: true }), E('spasteam', 'Steam & towel warmer', 5500, 360, { support: true })],
+        miss: 0.05, missWhy: 'A no-show leaves the room empty.',
+        upgrades: [
+          U('spapack', 'Spa packages', 4000, 70, 'Clients book more. Demand +12%.', { demand: 0.12 }),
+          U('spamem', 'Spa membership', 6000, 90, 'Regulars fill slow days. Demand +10%.', { demand: 0.1 }),
+          U('spaskin', 'Skin-care add-on', 3500, 40, 'Each visit pays about 8% more.', { ticket: 0.08 }),
+        ],
+        help: 'Stylists cut hair. Spa rooms sell massages and facials. Therapists, tables and oils are separate from the salon chairs.',
+      },
+      carwash: {
+        icon: '🚐', name: 'Mobile detailing', main: 'Wash tunnel', engine: 'service',
+        setup: 26000, space: 250, ticket: 128, demand: 280, season: [0.7, 0.75, 0.95, 1.1, 1.15, 1.2, 1.15, 1.1, 1.05, 1, 0.85, 0.75],
+        stock: { label: 'Detail chemicals', icon: '✨', unitCost: 12, cap: 350, spoil: 0.03 },
+        roles: { detailer: R('detailer', 'Mobile detailer', [2300, 4000], 140) },
+        equip: [E('detvan', 'Detailing van', 28000, 160, { critical: true }), E('detkit', 'Polishers & extractors', 6000, 280)],
+        miss: 0.06, missWhy: 'A customer is not home, or the van breaks on the way.',
+        upgrades: [
+          U('detfleet', 'Fleet accounts', 4500, 80, 'Company cars book ahead. Demand +14%.', { demand: 0.14 }),
+          U('detcoat', 'Ceramic coating', 5000, 50, 'Each job pays about 12% more.', { ticket: 0.12 }),
+          U('detgps', 'Van GPS', 1800, 25, 'Fewer missed appointments.', { missCut: 0.4 }),
+        ],
+        help: 'The tunnel washes cars fast. Mobile detailing sends vans to homes and fleets. Each van and detailer is extra. Rain hurts the tunnel more than the vans.',
+      },
+      lawn: {
+        icon: '❄️', name: 'Snow & landscape design', main: 'Mowing crews', engine: 'service',
+        setup: 22000, space: 300, ticket: 155, demand: 230, season: [1.45, 1.4, 0.7, 0.55, 0.7, 0.85, 0.8, 0.8, 0.9, 1.05, 1.25, 1.5],
+        stock: { label: 'Salt, plants & mulch', icon: '🧂', unitCost: 28, cap: 280, spoil: 0.05 },
+        roles: { snow: R('snow', 'Snow & design crew', [2200, 3800], 120) },
+        equip: [E('plow', 'Plow truck', 24000, 140, { critical: true }), E('designkit', 'Design tools & trailer', 5000, 240)],
+        miss: 0.08, missWhy: 'A storm misses town, or a design client delays.',
+        upgrades: [
+          U('snowcon', 'Season snow contracts', 4000, 70, 'Driveways pay even in a light winter. Demand +12%.', { demand: 0.12 }),
+          U('desks', 'Landscape design desk', 3500, 50, 'Summer design jobs fill the slow months. Demand +10%.', { demand: 0.1 }),
+          U('saltbin', 'Salt bin', 2500, 20, 'More salt on hand. Stock room grows.', { stock: 80 }),
+        ],
+        help: 'Mowing is the warm-month work. Snow and landscape design keep crews busy in winter and sell bigger yard plans. Plows, salt and a design crew are extra.',
+      },
+      auto: {
+        icon: '🔎', name: 'Inspections & towing', main: 'Repair bays', engine: 'service',
+        setup: 34000, space: 400, ticket: 102, demand: 400, season: [1, 1, 1.05, 1.05, 1, 1, 1, 1, 1.05, 1.05, 1, 0.95],
+        stock: { label: 'Inspection stickers & tow gear', icon: '🏷️', unitCost: 6, cap: 400, spoil: 0.01 },
+        roles: { insp: R('insp', 'Inspector / tow driver', [3000, 5200], 190) },
+        equip: [E('inspbay', 'Inspection bay', 18000, 380, { critical: true }), E('towtruck', 'Tow truck', 42000, 200)],
+        miss: 0.04, missWhy: 'A car fails and the owner leaves angry, or a tow call goes to someone else.',
+        upgrades: [
+          U('towclub', 'Roadside club contract', 6000, 100, 'Clubs send tow calls. Demand +15%.', { demand: 0.15 }),
+          U('inspam', 'Morning inspection slots', 2000, 40, 'The bay handles more cars. Capacity +12%.', { cap: 0.12 }),
+          U('towwinch', 'Heavy winch', 4500, 30, 'Bigger tows pay more. Ticket +8%.', { ticket: 0.08 }),
+        ],
+        help: 'Repair bays fix cars. Inspections and towing are a second shop: a bay, a tow truck, and licensed inspectors. Steadier, cheaper tickets than big repairs.',
+      },
+      gym: {
+        icon: '🧑‍🏫', name: 'Training studio', main: 'Gym floor', engine: 'service',
+        setup: 30000, space: 600, ticket: 74, demand: 440, season: [1.15, 1.1, 1.05, 1, 0.95, 0.9, 0.9, 0.95, 1.1, 1.1, 1.05, 1],
+        stock: { label: 'Studio towels & mats', icon: '🧘', unitCost: 4, cap: 400, spoil: 0.02 },
+        roles: { trainer: R('trainer', 'Personal trainer', [2600, 5000], 220) },
+        equip: [E('studio', 'Class studio & racks', 14000, 440, { critical: true }), E('studiomat', 'Mats & bikes', 5000, 440)],
+        miss: 0.07, missWhy: 'A class is thin when trainers are unhappy or a session is cancelled.',
+        upgrades: [
+          U('smallgrp', 'Small-group training', 4000, 70, 'Trainers see more people. Capacity +14%.', { cap: 0.14 }),
+          U('corpfit', 'Company fitness packs', 5500, 80, 'Offices buy packs. Demand +12%.', { demand: 0.12 }),
+          U('onlinecl', 'Online class add-on', 3000, 40, 'Some classes pay even if the room is full. Ticket +8%.', { ticket: 0.08 }),
+        ],
+        help: 'Members pay to use the gym floor. The training studio sells classes and personal training. Trainers and the studio are extra. Classes flop when coaches are unhappy.',
+      },
+      freight: {
+        icon: '🏬', name: 'Warehousing', main: 'Spot trucking', engine: 'service',
+        setup: 85000, space: 4000, ticket: 48, demand: 900, season: [0.95, 0.95, 1, 1, 1, 1, 1, 1, 1.05, 1.1, 1.15, 1.05],
+        stock: { label: 'Pallets & wrap', icon: '📦', unitCost: 6, cap: 1600, spoil: 0.02 },
+        roles: { wh: R('wh', 'Warehouse hand', [2800, 4200], 280) },
+        equip: [E('racks', 'Pallet racks', 28000, 1000, { critical: true }), E('fork2', 'Warehouse forklift', 32000, 700)],
+        miss: 0.05, missWhy: 'A customer pulls stock early, or a pallet is damaged.',
+        upgrades: [
+          U('coldwh', 'Cold room', 40000, 400, 'Food storage pays more. Ticket +12%.', { ticket: 0.12 }),
+          U('whsoft', 'Warehouse software', 8000, 120, 'Hands move more pallets. Capacity +12%.', { cap: 0.12 }),
+          U('crossdk', 'Cross-dock doors', 15000, 150, 'More trucks can load. Demand +10%.', { demand: 0.1 }),
+        ],
+        help: 'Trucks haul spot loads. Warehousing stores other companies\' goods and charges by the pallet. Racks, a forklift and warehouse hands are extra. Thin trucking margins can be helped by storage fees.',
+      },
+      brand: {
+        icon: '🧵', name: 'Custom orders', main: 'Own clothing brand', engine: 'jobs',
+        setup: 42000, space: 1200, ticket: 18,
+        stock: { label: 'Blank garments & thread', icon: '👕', unitCost: 7.5, cap: 4000, spoil: 0.02 },
+        roles: { printer: R('printer', 'Print & embroidery tech', [2500, 4200], 900), csales: R('csales', 'Custom-order seller', [2800, 4800], 1400, { key: false, support: true }) },
+        equip: [E('embroider', 'Embroidery machines', 18000, 1200, { critical: true }), E('heatpress', 'Heat presses', 7000, 1400)],
+        jobs: { n: [2, 5], value: [2400, 14000], months: [1, 2], crew: [1, 2], late: 0.2 },
+        miss: 0.08, missWhy: 'A company changes the logo, or a late order is refused.',
+        upgrades: [
+          U('quotetool', 'Quote tool', 3000, 50, 'More companies ask. +1 quote most months.', { extraJob: 1 }),
+          U('rushfee', 'Rush-order fee', 2500, 30, 'Late-safe jobs pay about 10% more.', { ticket: 0.1 }),
+          U('qcprint', 'Print quality check', 4000, 60, 'Fewer refused orders.', { missCut: 0.45 }),
+        ],
+        help: 'The website sells your own clothes. Custom orders fill company hoodies, uniforms and team merch. Quotes have a quantity, a price and a deadline. Print and embroidery machines are extra.',
+      },
+      hotel: {
+        icon: '🎤', name: 'Events venue', main: 'Hotel rooms', engine: 'jobs',
+        setup: 120000, space: 1600, ticket: 80,
+        stock: { label: 'Event linens & food', icon: '🥂', unitCost: 18, cap: 800, spoil: 0.12 },
+        roles: { evstaff: R('evstaff', 'Events staff', [2600, 4400], 80) },
+        equip: [E('ballroom', 'Ballroom setup & AV', 55000, 90, { critical: true }), E('evkitchen', 'Banquet kitchen line', 28000, 100)],
+        jobs: { n: [2, 5], value: [18000, 52000], months: [1, 1], crew: [1, 3], late: 0.2 },
+        miss: 0.09, missWhy: 'A group cancels when your name is weak, or the date slips.',
+        upgrades: [
+          U('wedpack', 'Wedding packages', 12000, 200, 'Quotes pay about 12% more.', { ticket: 0.12 }),
+          U('avcrew', 'In-house AV', 18000, 150, 'Fewer cancelled meetings. Miss odds drop.', { missCut: 0.4 }),
+          U('evcal', 'Events calendar', 4000, 80, 'More groups ask. +1 quote most months.', { extraJob: 1 }),
+        ],
+        help: 'Rooms rent by the night. The events venue books meetings, parties and weddings. It needs a ballroom, banquet kitchen and events staff. Groups cancel when reputation is low.',
+      },
+      law: {
+        icon: '📄', name: 'Retainer practice', main: 'Case work', engine: 'members',
+        setup: 45000, space: 400, ticket: 4600,
+        stock: { label: 'Filings & research', icon: '📚', unitCost: 40, cap: 80, spoil: 0 },
+        roles: { ratt: R('ratt', 'Retainer attorney', [7000, 14000], 10, { licensed: true }) },
+        equip: [E('roffice', 'Retainer office & files', 16000, 10, { critical: true })],
+        members: { fee: 4600, join: 0.26, leave: 0.03, start: 0 },
+        miss: 0.03, missWhy: 'A client drops the retainer.',
+        upgrades: [
+          U('retpack', 'Monthly hour packs', 6000, 100, 'Clients stay longer. Leave odds drop.', { leaveCut: 0.35 }),
+          U('retbill', 'Retainer billing', 4000, 60, 'Fees collect on time. Ticket +6%.', { ticket: 0.06 }),
+          U('retref', 'Referral desk', 5000, 80, 'More clients sign. Join odds rise.', { join: 0.08 }),
+        ],
+        help: 'Cases pay when the work is done. Retainers pay every month for a block of hours. Retainer attorneys and their office are extra. Some clients leave.',
+      },
+      clinic: {
+        icon: '🚑', name: 'Urgent care & wellness', main: 'Clinic visits', engine: 'service',
+        setup: 140000, space: 900, ticket: 198, demand: 700, season: [1.15, 1.1, 1.05, 1, 0.95, 0.9, 0.9, 0.95, 1, 1.05, 1.1, 1.2],
+        stock: { label: 'Urgent-care supplies', icon: '💊', unitCost: 22, cap: 800, spoil: 0.04 },
+        roles: { ucnp: R('ucnp', 'Urgent-care clinician', [8000, 15000], 340, { licensed: true }) },
+        equip: [E('ucroom', 'Urgent-care rooms', 45000, 680, { critical: true }), E('uclab', 'Rapid lab bench', 22000, 680, { support: true })],
+        miss: 0.04, missWhy: 'A visit is denied by insurance, or a clinician calls out.',
+        upgrades: [
+          U('walkin', 'Walk-in hours', 8000, 200, 'More people come without a booking. Demand +12%.', { demand: 0.12 }),
+          U('wellplan', 'Wellness plans', 10000, 150, 'Some patients pay a monthly plan. Ticket +8%.', { ticket: 0.08 }),
+          U('uctriage', 'Triage desk', 6000, 90, 'Rooms turn over faster. Capacity +10%.', { cap: 0.1 }),
+        ],
+        help: 'The clinic books regular visits. Urgent care and wellness see walk-ins and monthly plans. Clinicians, rooms and supplies are extra. Insurance can deny a visit.',
+      },
+      construction: {
+        icon: '🏠', name: 'Home service', main: 'Commercial builds', engine: 'jobs',
+        setup: 65000, space: 800, ticket: 90,
+        stock: { label: 'Service materials', icon: '🧱', unitCost: 35, cap: 500, spoil: 0.02 },
+        roles: { hstech: R('hstech', 'Home-service tech', [3200, 5400], 18) },
+        equip: [E('hsvan', 'Service vans & tools', 28000, 20, { critical: true }), E('hsladder', 'Ladders & small gear', 4000, 24)],
+        jobs: { n: [3, 6], value: [1800, 12000], months: [1, 2], crew: [1, 3], late: 0.18 },
+        miss: 0.07, missWhy: 'A homeowner delays, or the repair uncovers a bigger problem.',
+        upgrades: [
+          U('hsclub', 'Homeowner service club', 7000, 120, 'Members call first. +1 quote most months.', { extraJob: 1 }),
+          U('hsprice', 'Flat-rate price book', 3500, 50, 'Quotes pay about 8% more.', { ticket: 0.08 }),
+          U('hswarranty', 'Work warranty desk', 4000, 60, 'Fewer callbacks. Miss odds drop.', { missCut: 0.4 }),
+        ],
+        help: 'Commercial builds are the big bids. Home service takes repairs, remodels and small jobs for homeowners. Vans, techs and materials are extra. You quote, do the job, and get paid when it is done.',
+      },
+      factory: {
+        icon: '📦', name: 'Contract manufacturing', main: 'Own products', engine: 'service',
+        setup: 120000, space: 2800, ticket: 64, demand: 7000, season: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1.05, 1.05, 1],
+        stock: { label: 'Contract materials', icon: '🪨', unitCost: 14, cap: 8000, spoil: 0.02 },
+        roles: { cworker: R('cworker', 'Contract line worker', [3000, 4600], 1600) },
+        equip: [E('cline', 'Contract production line', 260000, 7600, { critical: true }), E('cfork', 'Contract forklift', 32000, 7600, { support: true })],
+        miss: 0.06, missWhy: 'A client rejects a batch, or materials arrive late.',
+        upgrades: [
+          U('cqc', 'Contract QC bench', 18000, 400, 'Fewer rejected batches.', { missCut: 0.45 }),
+          U('cslot', 'Reserved line slots', 12000, 250, 'Clients book ahead. Demand +10%.', { demand: 0.1 }),
+          U('cpack', 'Client packing spec', 8000, 120, 'Each unit pays about 6% more.', { ticket: 0.06 }),
+        ],
+        help: 'The plant sells what it makes. Contract manufacturing makes someone else\'s product on its own line, with its own workers and materials. The price is lower. A rejected batch costs the month.',
+      },
+      tech: {
+        icon: '🧑‍💻', name: 'Client services', main: 'Own app', engine: 'jobs',
+        setup: 70000, space: 500, ticket: 120,
+        stock: { label: 'Dev tools & cloud time', icon: '☁️', unitCost: 40, cap: 200, spoil: 0 },
+        roles: { cdev: R('cdev', 'Client developer', [7000, 14000], 1.1), cpm: R('cpm', 'Client project lead', [6500, 12000], 2.2, { key: false, support: true }) },
+        equip: [E('cdesk', 'Client project desks & laptops', 18000, 4, { critical: true })],
+        jobs: { n: [2, 4], value: [56000, 155000], months: [2, 3], crew: [1, 2], late: 0.22 },
+        miss: 0.1, missWhy: 'A client changes the brief, or a deadline slips and they hold payment.',
+        upgrades: [
+          U('cscope', 'Scope checklist', 5000, 80, 'Fewer slipped deadlines.', { missCut: 0.4 }),
+          U('cretain', 'Support retainers after delivery', 8000, 100, 'Finished jobs pay a small extra. Ticket +8%.', { ticket: 0.08 }),
+          U('csales', 'Client sales page', 4000, 70, 'More companies ask. +1 quote most months.', { extraJob: 1 }),
+        ],
+        help: 'Your own app earns subscriptions. Client services builds apps for other companies for a fee. You staff developers to a project, hit a deadline, and get paid on delivery. A slipped date can hold the payment.',
+      },
+      franchise: {
+        icon: '📦', name: 'Supply distribution', main: 'Franchise fees', engine: 'service',
+        setup: 140000, space: 2400, ticket: 46, demand: 2100, season: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1.05, 1.1, 1.15],
+        stock: { label: 'Franchise supplies', icon: '📦', unitCost: 18, cap: 4000, spoil: 0.03 },
+        roles: { buyer: R('buyer', 'Supply buyer / picker', [3200, 5200], 1100) },
+        equip: [E('dwh', 'Distribution warehouse racks', 48000, 2400, { critical: true }), E('dvan', 'Delivery vans', 36000, 2200)],
+        miss: 0.05, missWhy: 'An owner refuses a late or short delivery.',
+        upgrades: [
+          U('fairmk', 'Fair-price catalog', 8000, 100, 'Owners order more. Demand +12%.', { demand: 0.12 }),
+          U('coldvan', 'Cold vans', 28000, 200, 'Food shops get safer deliveries. Miss odds drop.', { missCut: 0.4 }),
+          U('picksoft', 'Pick software', 10000, 150, 'Pickers move more cases. Capacity +12%.', { cap: 0.12 }),
+        ],
+        help: 'Franchisees pay fees and royalties. Supply distribution sells them the required goods from your warehouse. Buyers, racks and vans are extra. A high price makes owners angry.',
+      },
     },
   };
 })();
@@ -4294,6 +4563,7 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
   // the business is CLOSED (no sales) but wages, rent and bills keep coming. Idle staff may quit or stick around.
   B.shutCheck = (g, b, ctx) => {
     const st = b.stock; if (!TG.ST.def(b) || !st) { b.shut = 0; ctx.closed = null; return; }
+    if (b.mainOn === false) { b.shut = 0; ctx.closed = null; return; } // v17: paused main side is not a closed shop
     const empty = (st.qty || 0) < 1 && (st.usedM || 0) < 0.5 && (st.inM || 0) < 0.5;
     const wanted = (ctx.demand || 0) > 0.5 && !b.licensePending; // off-season with no customers is not 'closed'
     if (empty && wanted) {
@@ -7319,7 +7589,7 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
 /* engine.js - game creation, the monthly turn, time skip, reports, achievements, leaderboard, save/load. */
 (function () {
   const TG = globalThis.TG; const R = TG.R, U = TG.U;
-  const VERSION = 16;
+  const VERSION = 17;
   TG.VERSION = VERSION;
 
   // ================= REPORT HELPERS =================
@@ -9143,6 +9413,477 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
 })();
 
 </script>
+<script>/* js/v17.js */
+/* v17: real second divisions. The v16 Steady/Push/Off slider is gone.
+   Each business can open a second side with its own setup, staff, gear, stock, price and money lines.
+   Nothing on that side runs by itself without a manager (or you). */
+(function () {
+  const TG = globalThis.TG;
+  if (TG.V17 && TG.V17._ready) return;
+  const C = TG.CONFIG, U = TG.U, R = TG.R, F = TG.F;
+  const V = TG.V17 = { _ready: true };
+
+  // ---- balance: orchard, freight, cafe ----
+  const orch = C.businesses.farm.farm.enterprises.orchard;
+  orch.yield = 6.6;
+  orch.frostSens = 1.1;
+  orch.seasonalPerAcre = 190;
+  orch.inputPerAcre = 300;
+  if (C.markets.fruit) C.markets.fruit.base = 510;
+  C.businesses.freight.freight.fuelPerLoad = 490;
+  C.businesses.freight.freight.tollsPerLoad = 62;
+  if (C.markets.freight) C.markets.freight.base = 2140;
+  C.businesses.cafe.svc.ticket = 11.2;
+  C.businesses.cafe.svc.cogs = 0.3;
+  C.businesses.cafe.setupCost = 34000;
+
+  V.spec = (b) => (b && C.v17.div[b.type]) || null;
+  V.isFarm = (b) => b && b.type === 'farm';
+  V.div2Role = (b, role) => { const s = V.spec(b); return s && s.roles && s.roles[role]; };
+  V.div2Equip = (b, id) => { const s = V.spec(b); return s && (s.equip || []).find((x) => x.id === id); };
+  V.ensure = (b) => {
+    if (!b) return null;
+    b.mainOn = b.mainOn !== false;
+    if (V.isFarm(b)) {
+      b.farmView = b.farmView || 'cows';
+      b.stand = b.stand || { open: false, stock: 0 };
+      return b;
+    }
+    const s = V.spec(b); if (!s) return null;
+    if (!b.div2) b.div2 = { open: false, paused: false, ask: null, stock: 0, auto: true, jobs: [], offers: [], members: 0, ups: {}, last: {}, note: '', view: 'main' };
+    b.div2.jobs = b.div2.jobs || [];
+    b.div2.offers = b.div2.offers || [];
+    b.div2.ups = b.div2.ups || {};
+    b.div2.last = b.div2.last || {};
+    return b.div2;
+  };
+
+  // roles and gear for the second division live beside the main ones
+  const role0 = TG.S.roleDef;
+  TG.S.roleDef = (b, role) => {
+    const d2 = b && V.div2Role(b, role); if (d2) return d2;
+    return role0(b, role);
+  };
+  const def0 = TG.E.def;
+  TG.E.def = (b, typeId) => V.div2Equip(b, typeId) || def0(b, typeId);
+
+  const hire0 = TG.S.hire;
+  TG.S.hire = (g, b, cand, by) => {
+    const e = hire0(g, b, cand, by);
+    if (e && V.div2Role(b, e.role)) e.div2 = true;
+    return e;
+  };
+  const buy0 = TG.E.buy;
+  TG.E.buy = (g, b, typeId, tier, opts) => {
+    const it = buy0(g, b, typeId, tier, opts);
+    if (it && V.div2Equip(b, typeId)) it.div2 = true;
+    return it;
+  };
+
+  V.setupCost = (g, b) => {
+    const s = V.spec(b); if (!s) return 0;
+    return Math.round(s.setup * g.world.priceIdx);
+  };
+  V.open = (g, b) => {
+    V.ensure(b);
+    if (V.isFarm(b)) return { ok: false, msg: 'The farm already has cows, crops and orchard. Move acres on the Land tab.' };
+    if (b.div2.open) return { ok: false, msg: 'This division is already open.' };
+    const cost = V.setupCost(g, b);
+    if (g.cash < cost) return { ok: false, msg: `Setup costs ${U.money(cost)}.` };
+    F.spend(g, cost, 'Division setup', b.id, true);
+    b.div2.open = true; b.div2.paused = false; b.div2.view = 'div2';
+    TG.rep.event(g, b, 'info', `Opened ${V.spec(b).name} at ${b.name}`, `Setup cost ${U.money(cost)}. Hire its staff, buy its gear and supplies, then it can earn.`);
+    return { ok: true, cost };
+  };
+  V.openStand = (g, b) => {
+    V.ensure(b);
+    if (!V.isFarm(b)) return { ok: false };
+    if (b.stand.open) return { ok: false, msg: 'The stand is already open.' };
+    const cost = Math.round(C.v17.stand.setup * g.world.priceIdx);
+    if (g.cash < cost) return { ok: false, msg: `Setup costs ${U.money(cost)}.` };
+    F.spend(g, cost, 'Farm stand setup', b.id, true);
+    b.stand.open = true;
+    TG.rep.event(g, b, 'info', `Opened a farm stand at ${b.name}`, `Setup ${U.money(cost)}. Visitors buy fruit and crops in season.`);
+    return { ok: true, cost };
+  };
+  V.setMain = (b, on) => { V.ensure(b); b.mainOn = !!on; };
+  V.setDiv2 = (b, on) => { V.ensure(b); if (b.div2) b.div2.paused = !on; };
+  V.buyUp = (g, b, id) => {
+    const s = V.spec(b); const d = V.ensure(b); if (!s || !d.open) return { ok: false, msg: 'Open the division first.' };
+    const up = (s.upgrades || []).find((x) => x.id === id); if (!up) return { ok: false };
+    if (d.ups[id]) return { ok: false, msg: 'Already bought.' };
+    const cost = Math.round(up.cost * g.world.priceIdx);
+    if (g.cash < cost) return { ok: false, msg: `Costs ${U.money(cost)}.` };
+    F.spend(g, cost, 'Division upgrades', b.id, true); d.ups[id] = true;
+    return { ok: true, cost, txt: up.txt };
+  };
+  V.stockCap = (b) => {
+    const s = V.spec(b); if (!s || !s.stock) return 0;
+    let cap = s.stock.cap;
+    for (const up of s.upgrades || []) if (b.div2 && b.div2.ups[up.id] && up.stock) cap += up.stock;
+    return cap;
+  };
+  V.buyStock = (g, b, qty) => {
+    const s = V.spec(b); const d = V.ensure(b); if (!s || !s.stock || !d.open) return 0;
+    const unit = s.stock.unitCost * g.world.priceIdx;
+    qty = Math.max(0, Math.min(Math.round(qty), V.stockCap(b) - (d.stock || 0)));
+    if (qty * unit > Math.max(0, g.cash)) qty = Math.max(0, Math.floor(Math.max(0, g.cash) / unit));
+    if (qty <= 0) return 0;
+    F.spend(g, Math.round(qty * unit), s.stock.label, b.id);
+    d.stock = (d.stock || 0) + qty; d.inM = (d.inM || 0) + qty;
+    return qty;
+  };
+  V.suggestStock = (b) => {
+    const s = V.spec(b); const d = b.div2; if (!s || !s.stock || !d || !d.open) return 0;
+    let need = Math.max(d.need || 0, (d.last && d.last.served) || 0, 40);
+    if (s.engine === 'jobs') {
+      const q = U.sum(d.offers || [], (o) => o.needStock || 20) + U.sum(d.jobs || [], (j) => j.needStock || 20);
+      need = Math.max(need, q, 80);
+    } else {
+      const cap = 200; need = Math.max(need, Math.min(V.stockCap(b) * 0.5, cap));
+    }
+    return Math.max(0, Math.round(Math.min(V.stockCap(b), need * 1.2) - (d.stock || 0)));
+  };
+  V.market = (g, b) => {
+    const s = V.spec(b); if (!s) return 0;
+    return (s.ticket || (s.members && s.members.fee) || 20) * g.world.priceIdx;
+  };
+  V.price = (g, b) => {
+    const d = V.ensure(b); const mk = V.market(g, b);
+    return d && d.ask != null ? d.ask : mk;
+  };
+  V.setPrice = (b, ask) => { const d = V.ensure(b); if (!d) return; d.ask = ask == null ? null : Math.max(0.5, Number(ask)); };
+  V.priceR = (g, b) => { const mk = V.market(g, b); return mk > 0 ? V.price(g, b) / mk : 1; };
+  V.demandF = (r) => (r > 1 ? Math.max(0.15, 1 - (r - 1) * 1.8) : 1 + (1 - r) * 0.45);
+
+  const upFx = (b, key) => {
+    const s = V.spec(b); let x = 0;
+    for (const up of (s && s.upgrades) || []) if (b.div2 && b.div2.ups[up.id] && up[key]) x += up[key];
+    return x;
+  };
+  V.staffOf = (b, role) => (b.staff || []).filter((e) => e.role === role);
+  V.cap = (g, b) => {
+    const s = V.spec(b); if (!s) return { cap: 0, staff: 0, eq: 0 };
+    let staff = 0;
+    for (const role in s.roles) {
+      const rd = s.roles[role]; if (!rd.key) continue;
+      for (const e of V.staffOf(b, role)) staff += rd.cap * TG.M.staffEff(e);
+    }
+    let eq = Infinity, any = false;
+    for (const ed of s.equip || []) {
+      if (ed.support) continue;
+      const n = (b.equip || []).filter((x) => x.type === ed.id && !x.broken && x.broken !== 'destroyed');
+      if (!n.length && ed.critical) { eq = 0; any = true; break; }
+      if (n.length) { any = true; eq = Math.min(eq, U.sum(n, (it) => ed.cap * TG.E.out(it))); }
+    }
+    if (!any) eq = 0;
+    let cap = Math.min(staff, eq);
+    cap *= 1 + upFx(b, 'cap');
+    return { cap: Math.max(0, cap), staff, eq: eq === Infinity ? 0 : eq };
+  };
+  V.demand = (g, b) => {
+    const s = V.spec(b); if (!s) return 0;
+    const moy = U.moy(g.month);
+    const season = (s.season && s.season[moy]) || 1;
+    const loc = 0.45 + 0.7 * (b.traffic || 0.5);
+    let dmd = (s.demand || 0) * season * loc * Math.pow(Math.max(b.rep, 8) / 55, 0.85);
+    dmd *= V.demandF(V.priceR(g, b));
+    dmd *= 1 + upFx(b, 'demand');
+    dmd *= TG.W.econMult(g, C.businesses[b.type].econSens || 0.5);
+    return Math.max(0, dmd);
+  };
+
+  const restockDiv = (g, b) => {
+    const s = V.spec(b); const d = b.div2; if (!s || !s.stock || !d.open || d.paused) return;
+    d.inM = 0; d.usedM = 0;
+    const h = TG.D.handler(g, b, 'stock');
+    if (!h || d.auto === false) return; // no manager: you buy yourself
+    const want = V.suggestStock(b);
+    if (want > 0) V.buyStock(g, b, want);
+  };
+
+  const takeStock = (b, n) => {
+    const d = b.div2; if (!V.spec(b).stock) return n;
+    const u = Math.min(d.stock || 0, Math.max(0, n));
+    d.stock -= u; d.usedM = (d.usedM || 0) + u; return u;
+  };
+
+  const missP = (b) => {
+    const s = V.spec(b);
+    return U.clamp((s.miss || 0.06) * (1 - upFx(b, 'missCut')), 0.01, 0.6);
+  };
+
+  function monthService(g, b, ctx) {
+    const s = V.spec(b); const d = b.div2; const px = g.world.priceIdx;
+    restockDiv(g, b);
+    const cap = V.cap(g, b); const dmd = V.demand(g, b);
+    d.need = Math.round(Math.min(cap.cap, dmd));
+    let served = Math.min(cap.cap, dmd);
+    let closed = null;
+    if (s.stock) {
+      if ((d.stock || 0) < 1 && dmd > 1) {
+        const h = TG.D.handler(g, b, 'stock');
+        closed = h ? 'nocash' : 'nomgr';
+        served = 0;
+        d.note = h ? 'Closed: no supplies (not enough cash to buy any).' : 'Closed: no supplies, no manager. Buy them yourself.';
+      } else served = takeStock(b, served);
+    }
+    if (cap.staff < 0.2) { served = 0; d.note = 'No staff on this division. Hire its own people.'; }
+    else if (cap.eq < 0.2) { served = 0; d.note = 'No working gear on this division. Buy its equipment.'; }
+    const missed = !g._pv && served > 0 && R.chance(missP(b));
+    if (missed) served *= 0.35;
+    const ticket = V.price(g, b) * (1 + upFx(b, 'ticket'));
+    const rev = Math.round(served * ticket);
+    if (rev) F.earn(g, rev, s.name + ' sales', b.id);
+    if (s.stock && d.stock > 0 && s.stock.spoil) {
+      const spoil = d.stock * s.stock.spoil; d.stock = Math.max(0, d.stock - spoil);
+    }
+    if (s.space) F.spend(g, Math.round(s.space * 0.35 * px), s.name + ' space', b.id);
+    for (const up of s.upgrades || []) if (d.ups[up.id] && up.monthly) F.spend(g, Math.round(up.monthly * px), s.name + ' upgrades', b.id);
+    d.last = { rev, served: Math.round(served), cap: Math.round(cap.cap), demand: Math.round(dmd), missed, closed, profitHint: rev };
+    if (!d.note) d.note = missed ? `A miss: ${s.missWhy} (${U.pct(missP(b), 0)} odds).` : `${Math.round(served).toLocaleString()} served at ${U.money(ticket)}.`;
+    if (closed) d.note = d.note;
+    ctx.div2 = d.last;
+  }
+
+  function monthMembers(g, b, ctx) {
+    const s = V.spec(b); const d = b.div2; const M = s.members; const px = g.world.priceIdx;
+    restockDiv(g, b);
+    const cap = V.cap(g, b);
+    const joinP = U.clamp((M.join + upFx(b, 'join')) * (0.5 + b.rep / 120) * V.demandF(V.priceR(g, b)), 0.02, 0.6);
+    const leaveP = U.clamp((M.leave * (1 - upFx(b, 'leaveCut'))), 0.01, 0.3);
+    const room = Math.max(0, cap.cap - (d.members || 0));
+    let joined = 0;
+    if (cap.staff >= 0.2 && cap.eq >= 0.2) {
+      const want = Math.round(room * joinP * (0.6 + (b.traffic || 0.4)));
+      joined = Math.max(0, want);
+      if (!g._pv && R.chance(missP(b))) joined = Math.round(joined * 0.4);
+    }
+    const left = Math.round((d.members || 0) * leaveP);
+    d.members = Math.max(0, (d.members || 0) + joined - left);
+    if (s.stock) takeStock(b, Math.min(d.members, d.stock || 0) * 0.15);
+    const fee = V.price(g, b) * (1 + upFx(b, 'ticket'));
+    const rev = Math.round(d.members * fee);
+    if (rev) F.earn(g, rev, s.name + ' fees', b.id);
+    if (s.space) F.spend(g, Math.round(s.space * 0.35 * px), s.name + ' space', b.id);
+    for (const up of s.upgrades || []) if (d.ups[up.id] && up.monthly) F.spend(g, Math.round(up.monthly * px), s.name + ' upgrades', b.id);
+    d.last = { rev, served: Math.round(d.members), cap: Math.round(cap.cap), demand: Math.round(cap.cap), joined, left };
+    d.note = `${Math.round(d.members)} clients on a retainer. ${joined} joined, ${left} left (${U.pct(leaveP, 0)} leave each month).`;
+    ctx.div2 = d.last;
+  }
+
+  function makeOffers(g, b) {
+    const s = V.spec(b); const d = b.div2; const J = s.jobs; const px = g.world.priceIdx;
+    d.offers = (d.offers || []).filter((o) => o.until >= g.month);
+    let n = R.int(J.n[0], J.n[1]) + Math.round(upFx(b, 'extraJob'));
+    n = Math.max(1, n - d.offers.length);
+    for (let i = 0; i < n; i++) {
+      const value = Math.round(R.range(J.value[0], J.value[1]) * px * (1 + upFx(b, 'ticket')) * (0.75 + b.rep / 140));
+      const months = R.int(J.months[0], J.months[1]);
+      const crew = R.int(J.crew[0], J.crew[1]);
+      const qty = b.type === 'brand' ? R.int(80, 400) : crew;
+      const needStock = b.type === 'brand' ? Math.ceil(qty * 0.35) : Math.max(6, crew * 8);
+      d.offers.push({ id: U.uid('j'), value, months, crew, qty, needStock, until: g.month + 1, name: quoteName(b.type) });
+    }
+  }
+  const quoteName = (type) => ({
+    construction: R.pick(['Kitchen remodel', 'Roof leak', 'Bathroom fix', 'Deck rebuild', 'Basement finish']),
+    tech: R.pick(['Shop app', 'Booking site', 'Inventory tool', 'Client portal', 'Field app']),
+    brand: R.pick(['Company hoodies', 'Team jerseys', 'Staff uniforms', 'Event tees', 'Clinic scrubs']),
+    foodtruck: R.pick(['Office lunch', 'Wedding tacos', 'Festival booth', 'Birthday party', 'School fair']),
+    hotel: R.pick(['Sales meeting', 'Wedding reception', 'Charity gala', 'Training day', 'Holiday party']),
+  }[type] || 'Job');
+
+  V.accept = (g, b, id, by) => {
+    const d = V.ensure(b); if (!d || !d.open) return { ok: false, msg: 'Open the division first.' };
+    const o = (d.offers || []).find((x) => x.id === id); if (!o) return { ok: false, msg: 'That quote is gone.' };
+    const cap = V.cap(g, b);
+    const busy = U.sum(d.jobs, (j) => j.crew);
+    if (busy + o.crew > cap.cap + 0.2) return { ok: false, msg: 'Not enough staff or gear for this job.' };
+    if (V.spec(b).stock && (d.stock || 0) < Math.max(4, o.needStock || 8)) return { ok: false, msg: 'Not enough supplies for this job.' };
+    d.offers = d.offers.filter((x) => x.id !== id);
+    d.jobs.push({ id: o.id, name: o.name, value: o.value, left: o.months, months: o.months, crew: o.crew, qty: o.qty, needStock: o.needStock, late: 0 });
+    TG.rep.decision(g, b, by || 'You', `Took ${o.name} for ${U.money(o.value)} (${o.months} mo)`, 'ok');
+    return { ok: true };
+  };
+  V.decline = (b, id) => { const d = V.ensure(b); d.offers = (d.offers || []).filter((x) => x.id !== id); };
+
+  function monthJobs(g, b, ctx) {
+    const s = V.spec(b); const d = b.div2; const px = g.world.priceIdx;
+    restockDiv(g, b);
+    if (!g._pv) makeOffers(g, b);
+    const h = TG.D.handler(g, b, 'stock') || TG.D.handler(g, b, 'hire');
+    // GM / HR may take a sensible quote. No manager: quotes wait for you.
+    if (h && !g._pv) {
+      for (const o of (d.offers || []).slice()) {
+        const cap = V.cap(g, b); const busy = U.sum(d.jobs, (j) => j.crew);
+        if (busy + o.crew <= cap.cap + 0.2 && o.value > o.crew * 1200) V.accept(g, b, o.id, h.label);
+      }
+    }
+    const cap = V.cap(g, b);
+    let rev = 0, done = 0, lateN = 0;
+    for (const j of d.jobs) {
+      const need = j.crew;
+      if (cap.cap + 0.05 < need) { j.late++; j.left++; lateN++; continue; }
+      if (s.stock) takeStock(b, Math.max(2, j.needStock || j.crew * 4));
+      j.left--;
+      if (j.left <= 0) {
+        let pay = j.value;
+        const slipped = j.late > 0 || (!g._pv && R.chance(missP(b)));
+        if (slipped) { pay = Math.round(pay * (1 - (s.jobs.late || 0.2))); lateN++; }
+        F.earn(g, pay, s.name + ' jobs', b.id); rev += pay; done++;
+        j.done = true;
+      }
+    }
+    d.jobs = d.jobs.filter((j) => !j.done);
+    if (s.space) F.spend(g, Math.round(s.space * 0.35 * px), s.name + ' space', b.id);
+    for (const up of s.upgrades || []) if (d.ups[up.id] && up.monthly) F.spend(g, Math.round(up.monthly * px), s.name + ' upgrades', b.id);
+    d.last = { rev, served: done, cap: Math.round(cap.cap), demand: (d.offers || []).length, jobs: d.jobs.length, late: lateN };
+    d.note = h ? `${d.jobs.length} job(s) underway, ${done} paid this month.` : `${(d.offers || []).length} quote(s) waiting. No manager: you accept jobs yourself.`;
+    if (lateN) d.note += ` ${lateN} ran late or were cut (${U.pct(missP(b), 0)} miss odds).`;
+    ctx.div2 = d.last;
+  }
+
+  V.month = (g, b, ctx) => {
+    V.ensure(b);
+    if (V.isFarm(b)) return farmStand(g, b);
+    const s = V.spec(b); const d = b.div2; if (!s || !d || !d.open || d.paused) { if (d) d.note = d.open ? 'This division is paused.' : ''; return; }
+    d.note = '';
+    if (s.engine === 'jobs') return monthJobs(g, b, ctx);
+    if (s.engine === 'members') return monthMembers(g, b, ctx);
+    return monthService(g, b, ctx);
+  };
+
+  function farmStand(g, b) {
+    if (!b.stand || !b.stand.open) return;
+    const lines = (b.m && b.m.lines) || {};
+    const keys = ['Fruit sales', 'Crop sales'];
+    const goods = keys.reduce((s, k) => s + Math.max(0, lines[k] || 0), 0);
+    const moy = g.month % 12;
+    if (!(goods > 0) || moy < 5 || moy > 9) { b.stand.note = 'The stand sells in harvest months.'; return; }
+    const share = C.v17.stand.share;
+    let moved = 0;
+    for (const k of keys) {
+      const have = Math.max(0, lines[k] || 0); if (!(have > 0)) continue;
+      const take = have * share; F.earn(g, -take, k, b.id); moved += take;
+    }
+    const sold = moved * 0.82;
+    const rev = Math.round(sold * (1 + C.v17.stand.premium));
+    const waste = Math.round((moved - sold) * 0.8);
+    if (rev) F.earn(g, rev, 'Farm stand', b.id);
+    if (waste) F.spend(g, waste, 'Stand waste', b.id);
+    b.stand.last = { rev, waste }; b.stand.note = `Stand sold ${U.money(rev)}. Waste ${U.money(waste)}.`;
+  }
+
+  V.quick = (g, b) => {
+    const s = V.spec(b); const d = V.ensure(b); if (!s || !d.open) return { ok: false };
+    for (const ed of s.equip || []) {
+      if (TG.E.count(b, ed.id) < 1) TG.E.buy(g, b, ed.id, 'standard');
+    }
+    for (const role in s.roles) {
+      const have = V.staffOf(b, role).length;
+      const want = s.roles[role].key ? (s.engine === 'jobs' ? 3 : 2) : 1;
+      for (let i = have; i < want; i++) {
+        const pool = TG.S.poolFor(g, b, role); if (!pool.length) break;
+        const best = pool.slice().sort((x, y) => y.skillSeen - x.skillSeen)[0];
+        TG.S.hire(g, b, best);
+      }
+    }
+    if (s.stock) V.buyStock(g, b, Math.max(V.suggestStock(b), Math.round(V.stockCap(b) * 0.45)));
+    if (TG.D) TG.D.syncTargets(b);
+    return { ok: true };
+  };
+
+  // pause the main division: skip its month, keep shared bills.
+  // The second division runs in the same month, before the books close.
+  const monthM0 = TG.M.month;
+  TG.M.month = (g, b, ctx) => {
+    V.ensure(b);
+    if (b.mainOn === false) {
+      ctx.cap = 0; ctx.served = 0; ctx.demand = 0; ctx.util = 0;
+      ctx.note = 'Main division is paused. Shared rent and managers still cost money.';
+    } else monthM0(g, b, ctx);
+    V.month(g, b, ctx);
+  };
+
+  // clinic license months skip the model; run the second division first so it lands in this month's books
+  const monthB0 = TG.B.month;
+  TG.B.month = (g, b) => {
+    if (b.licensePending > 0) V.month(g, b, {});
+    return monthB0(g, b);
+  };
+
+  // managers: hire second-division targets; buy its supplies
+  const manage0 = TG.D.manage;
+  TG.D.manage = (g, b) => {
+    manage0(g, b);
+    V.ensure(b);
+    const d = b.div2; const s = V.spec(b);
+    if (!s || !d || !d.open || d.paused) return;
+    const h = TG.D.handler(g, b, 'hire');
+    if (h) {
+      if (!b.target) TG.D.syncTargets(b);
+      for (const role in s.roles) {
+        const have = V.staffOf(b, role).length;
+        const want = Math.max(b.target[role] || 0, s.roles[role].key ? 1 : 0);
+        let missing = want - have;
+        while (missing > 0) {
+          const pool = TG.S.poolFor(g, b, role); if (!pool.length) break;
+          const cand = TG.D.bestCand(pool, 'ok'); if (!cand) break;
+          TG.S.hire(g, b, cand, h.label); missing--;
+        }
+      }
+    }
+  };
+
+  // help pages
+  if (C.v12 && C.v12.help) {
+    for (const id in C.v17.div) {
+      const s = C.v17.div[id]; const h = C.v12.help[id]; if (!h) continue;
+      h.money = `${s.main}: the side you start with. ${s.name}: ${s.help}`;
+      h.streams = [`${s.main} (open when you start the business)`, `${s.name}: open it yourself. Setup, staff, gear and supplies are extra. Either side can be the main money maker.`];
+      h.start = (h.start || []).concat([`Open ${s.name} when you can pay the setup`, `Hire its staff and buy its gear`, `Buy its supplies (a GM can reorder)`]);
+    }
+    const fh = C.v12.help.farm;
+    if (fh) {
+      fh.money = 'Cows, crops and orchard are three sides of the same farm. Run one, two or all three. A farm stand can sell some harvest to visitors.';
+      fh.streams = ['🐄 Cows: milk and beef', '🌾 Crops: plant and harvest', '🍎 Orchard: trees take years, then fruit pays', '🧺 Farm stand: optional, needs its own setup'];
+    }
+  }
+
+  // kill the v16 slider so it cannot pay twice
+  if (TG.V16) {
+    TG.V16.hold = () => {};
+    TG.V16.settle = () => {};
+    TG.V16.preview = () => null;
+    TG.V16.lv = () => 0;
+  }
+
+  V.migrate = (g) => {
+    const notes = [];
+    for (const b of g.businesses || []) {
+      V.ensure(b);
+      if (b.side) { b.side.lv = 0; b.side.legacy = true; }
+      if (b.div2) { b.div2.open = false; b.div2.paused = false; }
+      b.mainOn = true;
+    }
+    notes.push('Each business can now open a real second division. The old Steady / Push / Off slider is gone. The second division starts closed: open it, pay the setup, then hire and buy its gear.');
+    notes.push('The farm still runs cows, crops and orchard as separate sides. A farm stand is optional and needs its own setup.');
+    notes.push('Profit is the headline number on business tiles and reports. Revenue is still there if you tap.');
+    g.v17notes = notes; g.v = 17;
+  };
+  const mig0 = TG.Game.migrate;
+  TG.Game.migrate = (g) => { mig0(g); if ((g.v || 0) < 17) V.migrate(g); return g; };
+
+  const start0 = TG.B.start;
+  TG.B.start = (g, type, propId, opts) => {
+    const r = start0(g, type, propId, opts);
+    if (r && r.biz) V.ensure(r.biz);
+    return r;
+  };
+})();
+
+</script>
 <!-- UI -->
 <script>/* js/ui/ui-core.js */
 /* ui-core.js - rendering helpers, navigation, modal, turn controls, actions dispatch, autosave. */
@@ -9383,11 +10124,11 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
     const g = TG.G, d = TG.CONFIG.businesses[b.type]; const h = b.hist[b.hist.length - 1];
     const lc = UI.lc(b); const fl = b.flow && b.flow.rows ? b.flow.rows : [];
     const bad = fl.filter((x) => x.c === 'r').length, warn = fl.filter((x) => x.c === 'y').length;
-    const res = h ? (h.cash != null ? h.cash : h.profit) : 0; const shut = lc.closed || (b.lastCtx && b.lastCtx.closed);
+    const res = h ? (h.profit != null ? h.profit : h.cash) : 0; const shut = lc.closed || (b.lastCtx && b.lastCtx.closed);
     const tone = !h ? '' : res < 0 || bad || shut ? 'r' : warn > 2 ? 'y' : 'g';
     const top = fl.slice(0, 3).map((x) => `<span class="pill ${x.c === 'r' ? 'bad' : x.c === 'y' ? 'warn' : x.c === 'g' ? 'good' : ''}">${x.i} ${UI.fmtN(x.v, x.u)}</span>`).join(' ');
     return `<div class="card tap" data-act="go" data-arg="bizd:${b.id}"><div class="row"><span class="ico">${d.icon}</span><div class="grow"><div class="row sp"><b>${esc(b.name)}</b><span class="row">${UI.dot(tone)}${h ? UI.signed(Math.round(res)) : '<span class="mute">new</span>'}</span></div>${shut ? `<div class="closed small">🚫 ${esc(lc.note || 'Closed: no supplies, no manager')}</div>` : ''}
-      <div class="mute">${b.licensePending > 0 ? `⏳ license ${b.licensePending} mo · ` : ''}⭐ ${Math.round(b.rep)} · 👥 ${TG.S.allStaff(b).length} · 🛠️ ${b.equip.length}${g.player.ownerBiz === b.id ? ' · 👤 you run it' : b.spec.gm ? ' · 👔 GM runs it' : g.ceo ? ' · 👔 CEO oversees' : ' · ⚠️ no manager: you do it all'}${(() => { const L = TG.B.live(g, b); const W = ((L && L.work) || []).filter((w) => w.cap > 0 || w.util >= 9); if (!W.length) return lc.cap ? ` · 📊 ${Math.round((lc.served || 0) / lc.cap * 100)}% busy` : ''; const t = W.slice().sort((x, y) => y.util - x.util)[0]; return ` · ${t.util > 1 ? '🔴' : '📊'} busiest: ${esc(t.t.toLowerCase())} ${t.util >= 9 ? (t.brk ? 'all broken' : 'none owned') : Math.round(t.util * 100) + '%'}`; })()}</div>${top ? `<div style="margin-top:4px">${top}</div>` : ''}</div></div></div>`;
+      <div class="mute">${h ? 'Profit · ' : ''}${b.licensePending > 0 ? `⏳ license ${b.licensePending} mo · ` : ''}⭐ ${Math.round(b.rep)} · 👥 ${TG.S.allStaff(b).length} · 🛠️ ${b.equip.length}${g.player.ownerBiz === b.id ? ' · 👤 you run it' : b.spec.gm ? ' · 👔 GM runs it' : g.ceo ? ' · 👔 CEO oversees' : ' · ⚠️ no manager: you do it all'}${(() => { const L = TG.B.live(g, b); const W = ((L && L.work) || []).filter((w) => w.cap > 0 || w.util >= 9); if (!W.length) return lc.cap ? ` · 📊 ${Math.round((lc.served || 0) / lc.cap * 100)}% busy` : ''; const t = W.slice().sort((x, y) => y.util - x.util)[0]; return ` · ${t.util > 1 ? '🔴' : '📊'} busiest: ${esc(t.t.toLowerCase())} ${t.util >= 9 ? (t.brk ? 'all broken' : 'none owned') : Math.round(t.util * 100) + '%'}`; })()}</div>${top ? `<div style="margin-top:4px">${top}</div>` : ''}</div></div></div>`;
   };
   UI.A.goMoneyTab = (t) => { UI.tab.money = t; UI.go('money'); };
   UI.A.goMoreTab = (t) => { UI.tab.more = t; UI.go('more'); };
@@ -9632,7 +10373,7 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
   function overview(g, b) {
     const d = TG.B.def(b), lc = UI.lc(b); const h = b.hist; const last = h[h.length - 1];
     let o = `<div class="tiles">
-      ${(() => { const v = last ? (last.cash != null ? last.cash : last.profit) : null; return UI.tile('t_profit', '💰', last ? (v >= 0 ? '+' : '−') + m(Math.abs(v)) : '–', 'Cash made last month (all in)', last ? (v >= 0 ? 'g' : 'r') : '', last ? `Everything this business really cost and made last month, including machines bought, repairs, damage and its loan payments. Profit on paper (without buying machines or paying down loans): ${UI.signed(last.profit).replace(/<[^>]+>/g, '')}.` : 'Not open a full month yet.'); })()}
+      ${(() => { const v = last ? (last.profit != null ? last.profit : last.cash) : null; return UI.tile('t_profit', '💰', last ? (v >= 0 ? '+' : '−') + m(Math.abs(v)) : '–', 'Profit last month', last ? (v >= 0 ? 'g' : 'r') : '', last ? `Profit after wages, supplies, rent, loan payments and fees. Matches this business in the monthly money report. Cash change (includes buying machines): ${UI.signed(last.cash != null ? last.cash : last.profit).replace(/<[^>]+>/g, '')}. Revenue ${m(last.rev)}.` : 'Not open a full month yet.'); })()}
       ${UI.tile('t_rep', '⭐', Math.round(b.rep), 'Reputation', toneRep(b.rep), 'What customers think of you (0-100). Good quality and fair prices raise it.')}
       ${UI.tile('t_q', '🎯', lc.quality != null ? lc.quality : '–', 'Quality', lc.quality == null ? '' : toneRep(lc.quality), `Staff skill ${lc.skill != null ? lc.skill : '?'}, morale ${lc.morale != null ? lc.morale : '?'}, equipment condition.`)}
       ${(() => { const L = TG.B.live(g, b); const W = ((L && L.work) || []).filter((w) => w.cap > 0 || w.util >= 9); if (!W.length) return ''; const top = W.slice().sort((x, y) => y.util - x.util)[0]; const u = top.util >= 9 ? (top.brk ? 'all broken' : 'none owned') : Math.round(top.util * 100) + '%'; /* v9: say WHY there is no capacity */ return UI.tile('t_cap', top.i || '📊', u, 'Busiest: ' + top.t, top.util > 1 ? 'r' : top.util > 0.9 ? 'y' : 'g', `The busiest part of the business next month: ${top.t} at ${u} of what it can handle. Over 100% = lost sales, unhappy staff and fast wear. See every part under 💪 Work.`); })() || UI.tile('t_cap', '📊', lc.cap ? Math.round((lc.served || 0) / lc.cap * 100) + '%' : '–', 'Busy', lc.cap ? ((lc.served || 0) / lc.cap > 0.95 ? 'y' : 'g') : '', lc.cap ? `This month with your setup as it is now: about ${Math.round(lc.served || 0).toLocaleString()} of ${Math.round(lc.cap).toLocaleString()} possible (updates as soon as you change something). Customers wanted ${Math.round(lc.demand || 0).toLocaleString()}.` : '')}</div>`;
@@ -9733,7 +10474,7 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
   function staff(g, b) {
     const d = TG.B.def(b); const C = TG.CONFIG;
     if (!b.target) TG.D.syncTargets(b);
-    const roles = Object.keys(d.roles);
+    const roles = Object.keys(d.roles).concat(b.div2 && b.div2.open && TG.V17 && TG.V17.spec(b) ? Object.keys(TG.V17.spec(b).roles) : []);
     const pay = TG.S.payroll(b); const mor = b.staff.length ? Math.round(U.avg(b.staff, (e) => e.morale)) : '–';
     let o = `<div class="tiles">${UI.tile('stN' + b.id, '👥', b.staff.length, 'People', '', 'Everyone on the crew, not counting managers.')}
       ${UI.tile('stP' + b.id, '💵', m(pay), 'Pay / month', '', 'Wages for the whole team, before payroll tax.')}
@@ -9742,10 +10483,11 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
     o += UI.gmOpsCard(g, b);
     o += UI.staffWorkCard(g, b);
     // hire
-    const hr = UI.S.hireRole && (d.roles[UI.S.hireRole] || C.specialists[UI.S.hireRole]) ? UI.S.hireRole : roles[0];
+    const hr = UI.S.hireRole && (d.roles[UI.S.hireRole] || C.specialists[UI.S.hireRole] || (TG.S.roleDef(b, UI.S.hireRole))) ? UI.S.hireRole : roles[0];
     const pool = TG.S.poolFor(g, b, hr);
-    o += `<div class="card" id="hireCard"><h3 style="margin-top:0">➕ Hire</h3><div class="row"><select data-change="hireRole">${roles.map((r) => `<option value="${r}"${r === hr ? ' selected' : ''}>${esc(d.roles[r].label)}</option>`).join('')}<optgroup label="Managers & specialists">${Object.entries(C.specialists).map(([k, s]) => `<option value="${k}"${k === hr ? ' selected' : ''}>${esc(s.label)}${b.spec[k] ? ' (filled)' : ''}</option>`).join('')}</optgroup></select></div>
-      <div class="mute">${esc((C.specialists[hr] || d.roles[hr] || {}).desc || '')}</div>
+    const roleLab = (r) => (d.roles[r] || TG.S.roleDef(b, r) || {}).label || r;
+    o += `<div class="card" id="hireCard"><h3 style="margin-top:0">➕ Hire</h3><div class="row"><select data-change="hireRole">${roles.map((r) => `<option value="${r}"${r === hr ? ' selected' : ''}>${esc(roleLab(r))}${d.roles[r] ? '' : ' · 2nd division'}</option>`).join('')}<optgroup label="Managers & specialists">${Object.entries(C.specialists).map(([k, s]) => `<option value="${k}"${k === hr ? ' selected' : ''}>${esc(s.label)}${b.spec[k] ? ' (filled)' : ''}</option>`).join('')}</optgroup></select></div>
+      <div class="mute">${esc((C.specialists[hr] || d.roles[hr] || TG.S.roleDef(b, hr) || {}).desc || '')}</div>
       ${UI.hrHiring(g, b, hr)}
       <div class="mute">${pool.length} applicant(s) this month. Skill shown is an interview estimate; a background check (${m(C.staff.backgroundCheck)}) reveals the truth.</div>`;
     for (const c of pool) o += `<div class="ev"><div class="row sp"><b>${esc(c.name)}</b><span>${m(c.wage)}/mo</span></div><div class="small">${c.trainee ? `<span class="pill">🌱 trainee: cheap, learns on the job</span> ` : ''}Skill ~${c.skillSeen}${c.revealed.honesty ? ` (true ${c.skill})` : ''} · ${c.years} yrs exp · attitude ${c.attitude} · ${c.persSeen ? `${TG.S.persDef(c).icon} ${TG.S.persDef(c).label}${c.persByHR ? ' (HR read)' : ''}` : '❓ personality unknown'} · 📈 market ~${m(TG.S.mv(g, b, Object.assign({}, c, { skill: c.skillSeen })))}</div><div class="mute">${traitTxt(c)}</div>${candInfo(g, b, c)}${UI.hrCand(c)}
@@ -9758,7 +10500,7 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
     const mgrLine = `<div class="ev info">🛠️ Managers order supplies; your crew works the site. ${mh.length ? `${mh.map((h) => `${esc(h.e.name)} (${esc(C.specialists[h.role].label)})`).join(' and ')} also work${mh.length > 1 ? '' : 's'} at ${Math.round(C.staff.mgrWorkFrac * 100)}% of a ${esc(krl)} each: +${TG.S.mgrW(b).toFixed(2)} ${esc(krl)}'s worth of work.` : `A GM also works at ${Math.round(C.staff.mgrWorkFrac * 100)}% of a ${esc(krl)}.`}</div>`;
     o += `<div class="card"><h3 style="margin-top:0">Managers & specialists</h3>${mgrLine}${specs.map(([r, e]) => empRow(b, e, TG.S.roleDef(b, r).label)).join('')}</div>`;
     if (UI.mgrSettings) o += UI.mgrSettings(g, b); // v12: GM job-offer setting + CEO keeps managers hired
-    o += UI.fold('roster' + b.id, `👥 Full roster (${b.staff.length}) — tap to see everyone`, `<div class="card"><h3 style="margin-top:0">Staff (${b.staff.length}) ${UI.tipBtn('stLeg' + b.id)}</h3>${UI.tipLine('stLeg' + b.id, `⭐ skill = how good they are. 💵 what you pay; 📈 market = what other companies would pay them. 🎯 = chance per month another company hires them away (higher when you pay under market, when they are skilled, and for 📈 climbers). Personality: 🤝 loyal (stays cheap) · 🙂 steady · 📈 climber (chases pay) · ❓ not known yet (shows after ~3 months). 🌱 trainee = cheap, low skill, train them up. Tap Manage for training and raises.`)}<div class="small mute">🤝 loyal · 🙂 steady · 📈 climber · ❓ not known yet · 🎯 = chance they get hired away this month</div>${b.staff.length ? b.staff.slice().sort((x, y) => x.role.localeCompare(y.role) || y.skill - x.skill).map((e) => empRow(b, e, d.roles[e.role] ? d.roles[e.role].label : e.role)).join('') : '<div class="mute">No staff. Hire above.</div>'}</div>`);
+    o += UI.fold('roster' + b.id, `👥 Full roster (${b.staff.length}) — tap to see everyone`, `<div class="card"><h3 style="margin-top:0">Staff (${b.staff.length}) ${UI.tipBtn('stLeg' + b.id)}</h3>${UI.tipLine('stLeg' + b.id, `⭐ skill = how good they are. 💵 what you pay; 📈 market = what other companies would pay them. 🎯 = chance per month another company hires them away (higher when you pay under market, when they are skilled, and for 📈 climbers). Personality: 🤝 loyal (stays cheap) · 🙂 steady · 📈 climber (chases pay) · ❓ not known yet (shows after ~3 months). 🌱 trainee = cheap, low skill, train them up. Tap Manage for training and raises.`)}<div class="small mute">🤝 loyal · 🙂 steady · 📈 climber · ❓ not known yet · 🎯 = chance they get hired away this month</div>${b.staff.length ? b.staff.slice().sort((x, y) => x.role.localeCompare(y.role) || y.skill - x.skill).map((e) => empRow(b, e, (TG.S.roleDef(b, e.role) || {}).label || e.role)).join('') : '<div class="mute">No staff. Hire above.</div>'}</div>`);
     return o;
   }
   // ---------- 🧑‍💼 manager: your standing orders (the manager carries them out; skill decides how well) ----------
@@ -9782,9 +10524,9 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
       ${!hire || (TG.ST.def(b) && !stockH) ? `<div class="btns">${UI.btn('➕ Hire a GM (supplies, fuel, and keeping the place running)', 'hireRole', 'gm', 'sm pri')}</div>` : ''}</div>`;
     // staffing numbers
     o += `<div class="card"><h3>👥 How many to keep</h3><div class="mute">Your manager hires replacements to keep these numbers.</div>`;
-    for (const r of Object.keys(d.roles)) {
-      const rd = d.roles[r]; const have = b.staff.filter((e) => e.role === r).length; const tgt = b.target[r] || 0;
-      o += UI.irow('tg' + b.id + r, rd.icon || (rd.key ? '⭐' : '🧹'), rd.label, `${have} → ${tgt}`, `${m(rd.wage[0])}-${m(rd.wage[1])}/mo each.${rd.key ? ' Key role: they do the main work.' : ''}`, UI.btn('−', 'tgt', `${r}|-1`, 'xs') + UI.btn('+', 'tgt', `${r}|1`, 'xs'), 'now → keep');
+    for (const r of Object.keys(d.roles).concat(b.div2 && b.div2.open && TG.V17 && TG.V17.spec(b) ? Object.keys(TG.V17.spec(b).roles) : [])) {
+      const rd = d.roles[r] || TG.S.roleDef(b, r); const have = b.staff.filter((e) => e.role === r).length; const tgt = b.target[r] || 0;
+      o += UI.irow('tg' + b.id + r, rd.icon || (rd.key ? '⭐' : '🧹'), rd.label, `${have} → ${tgt}`, `${m(rd.wage[0])}-${m(rd.wage[1])}/mo each.${rd.key ? ' Key role: they do the main work.' : ''}${d.roles[r] ? '' : ' Second division.'}`, UI.btn('−', 'tgt', `${r}|-1`, 'xs') + UI.btn('+', 'tgt', `${r}|1`, 'xs'), 'now → keep');
     }
     const sp = o0.spare || 0;
     o += UI.irow('spr' + b.id, '🛟', 'Keep spare staff', null, 'Your manager adds people when the team has less spare room than this. Spare people cover sick days, so less work is left undone (fewer disasters). They cost wages.',
@@ -9951,7 +10693,7 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
       <div class="btns">${Object.entries(C.equipTiers).map(([k, t]) => UI.btn(`${{ used: '♻️', budget: '🧰', standard: '🔧', premium: '💎' }[k] || ''} ${t.label}`, 'eqTierSet', k, 'sm' + (tier === k ? ' pri' : ''))).join('')}${UI.btn(lease ? '📄 Lease ✓' : '📄 Lease', 'eqLeaseSet', null, 'sm' + (lease ? ' pri' : ''))} ${UI.tipBtn('eqhow')}</div>
       ${UI.tipLine('eqhow', `${C.equipTiers[tier].label}: price x${C.equipTiers[tier].price}, breaks x${C.equipTiers[tier].brk}, output x${C.equipTiers[tier].out}. Used gear may hide wear. Lease = ${U.pct(C.equipment.leaseMonthlyPct, 1)} of price a month, repairs included.`)}</div>`;
     const cats = []; const byCat = {};
-    for (const ed of d.equip) { const c = ed.cat || 'other'; if (!byCat[c]) { byCat[c] = []; cats.push(c); } byCat[c].push(ed); }
+    for (const ed of d.equip.concat(b.div2 && b.div2.open && TG.V17 && TG.V17.spec(b) ? TG.V17.spec(b).equip : [])) { const c = ed.cat || (ed.div2 ? 'div2' : 'other'); if (!byCat[c]) { byCat[c] = []; cats.push(c); } byCat[c].push(ed); }
     const pools = E.pools(b).map((p) => p.pool);
     for (const c of cats) {
       const cd = (d.equipCatsLabel && d.equipCatsLabel[c]) || C.equipCats[c] || ['⚙️', 'Other', ''];
@@ -10161,7 +10903,8 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
   function own(g, b) {
     const F = TG.F, C = TG.CONFIG.finance; const v = F.bizValue(g, b);
     const prop = g.properties.find((p) => p.id === b.propId);
-    let o = `<div class="card"><div class="kv"><span>Estimated business value</span><span>${m(v)}</span><span>Outside owners</span><span>${U.pct(b.outside || 0)}${b.public ? ' (public)' : ''}</span><span>Sale price (incl. owned property)</span><span>${m(TG.B.saleValue(g, b))}</span></div><div class="mute">Value is based on recent profit, assets and reputation.</div></div>`;
+    const lastP = b.hist.length ? b.hist[b.hist.length - 1].profit : null;
+    let o = `<div class="card"><div class="kv"><span>Profit last month</span><span>${lastP == null ? '–' : UI.signed(Math.round(lastP)).replace(/<[^>]+>/g, '')}</span><span>Estimated business value</span><span>${m(v)}</span><span>Outside owners</span><span>${U.pct(b.outside || 0)}${b.public ? ' (public)' : ''}</span><span>Sale price (incl. owned property)</span><span>${m(TG.B.saleValue(g, b))}</span></div><div class="mute">Value is based on recent profit, assets and reputation. Profit is after wages, supplies, rent and fees.</div></div>`;
     o += `<div class="card"><h3 style="margin-top:0">Raise money</h3><div class="mute">Investors pay cash now and take that share of profits forever (until you buy them back at a premium).</div><div class="btns">${[0.1, 0.2, 0.3].map((p) => { const off = F.investorOffer(g, b, p); return UI.btn(`Sell ${U.pct(p)} for ${m(off.cash)}`, 'invTake', p, 'sm', off.cash < 10000 || (b.outside || 0) + p > 0.9); }).join('')}
       ${UI.btn(`IPO (needs ${m(C.ipoMinValue)} value)`, 'ipo', null, 'sm', b.public || v < C.ipoMinValue)}${UI.btn(`Buy back (${m(v * (b.outside || 0) * 1.2)})`, 'buyBack', null, 'sm', !b.outside)}</div></div>`;
     o += `<div class="card"><h3 style="margin-top:0">Exit</h3><div class="btns">${UI.btn(`Sell business ${m(TG.B.saleValue(g, b))}`, 'bizSell', null, 'sm')}${UI.btn('Close (sell equipment, keep property)', 'bizClose', null, 'sm')}${UI.btn('Business bankruptcy', 'bizBk', null, 'sm badb')}</div>
@@ -10989,7 +11732,8 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
       ${UI.irow('crLim', L[0], 'Held back by: ' + L[1], null, L[2])}</div>`;
     const books = c.last || {};
     o += `<div class="card" id="crBooks"><h3>💵 How the street made money</h3>
-      <div class="tiles">${UI.tile('crSold', '🛒', m(books.rev || 0), 'Sold', (books.rev || 0) > 0 ? 'g' : '', 'Street cash from sales last month.')}
+      <div class="tiles">${UI.tile('crPf', '💰', m((books.rev || 0) - (books.cost || books.cogs || 0) - (books.wages || 0)), 'Profit last month', ((books.rev || 0) - (books.cost || 0)) >= 0 ? 'g' : 'r', 'Street sales minus goods, crew and other street costs. Cleaning fees are extra.')}
+      ${UI.tile('crSold', '🛒', m(books.rev || 0), 'Revenue', (books.rev || 0) > 0 ? 'g' : '', 'Street cash from sales last month.')}
       ${UI.tile('crHeat2', '🚨', (books.heatDelta > 0 ? '+' : '') + (books.heatDelta != null ? books.heatDelta.toFixed(1) : '0'), 'Heat change', (books.heatDelta || 0) > 2 ? 'r' : 'g', 'Sales, crew and turf add heat. Lookouts and time cool it.')}</div>
       <div class="small">Buy stock on 📦 Goods (price each and the total show before you pay). Cooks make it cheaper once you have a workshop. Clean profit on 🧼, not the whole pile. A street boss can buy and replace crew for you.</div></div>`;
     o += UI.fold ? UI.fold('crWork', '💪 Crew workload', workCard(g, c, CR)) : workCard(g, c, CR);
@@ -11365,9 +12109,9 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
   UI.reportsTab = (g, b) => {
     const h = b.hist, last = h[h.length - 1];
     const lastP = last ? last.profit : null;
-    let o = `<div class="tiles">${UI.tile('rpP' + b.id, '💰', last ? (lastP >= 0 ? '+' : '−') + m(Math.abs(lastP)) : '–', 'Last month', last ? (lastP >= 0 ? 'g' : 'r') : '', 'Profit after the month’s costs.')}
+    let o = `<div class="tiles">${UI.tile('rpP' + b.id, '💰', last ? (lastP >= 0 ? '+' : '−') + m(Math.abs(lastP)) : '–', 'Profit last month', last ? (lastP >= 0 ? 'g' : 'r') : '', 'Profit after wages, supplies, rent, loan payments and fees. Matches the monthly money report.')}
       ${UI.tile('rpR' + b.id, '⭐', Math.round(b.rep), 'Reputation', '', 'What customers think.')}
-      ${UI.tile('rpC' + b.id, '📈', b.revAvg ? m(b.revAvg) : '–', 'Sales lately', '', 'Average revenue of the last few months.')}</div>`;
+      ${UI.tile('rpC' + b.id, '📈', last ? m(last.rev) : (b.revAvg ? m(b.revAvg) : '–'), 'Revenue last month', '', 'Sales before costs. Profit is the headline.')}</div>`;
     o += UI.flowCard(g, b);
     const risks = TG.B.topRisks(g, b).slice(0, 8);
     o += UI.fold('rpMore' + b.id, '🔮 Forecast, sales detail, and risks', (UI.forecastCard(g, b) || '') + (UI.salesCard(g, b) || '') + `<div class="card"><h3>⚠️ Risks next month</h3><table>${risks.map((r) => `<tr><td>${esc(r.label)}<div class="mute">${esc(r.why)}</div></td><td class="n">${UI.risk(r.p)}</td></tr>`).join('') || '<tr><td class="mute">Nothing notable.</td></tr>'}</table></div>`);
@@ -12392,6 +13136,173 @@ header.top .chip.help { cursor: pointer; background: var(--infobg); }
     const g = TG.G; if (!g || !g.v16notes || !g.v16notes.length || document.getElementById('modal')) return;
     const notes = g.v16notes; g.v16notes = null; UI.save();
     UI.modal('🆕 Game updated (v16)', `<div class="card">${notes.map((n) => `<div class="ev info">${esc(n)}</div>`).join('')}<div class="btns">${UI.btn('OK', 'closeModal', null, 'pri')}</div></div>`);
+  };
+  const r0 = UI.render; UI.render = () => { r0(); try { showNotes(); } catch (e) { console.error(e); } };
+})();
+
+</script>
+<script>/* js/ui/ui-v17.js */
+/* ui-v17.js - division switcher, second-division screens, profit headlines, v17 note. */
+(function () {
+  const TG = globalThis.TG; const UI = TG.UI, U = TG.U; const esc = UI.esc; const m = (x) => U.money(x);
+  const V = () => TG.V17;
+  const biz = () => TG.B.get(TG.G, UI.bizId);
+
+  const profitOf = (b) => {
+    const h = b.hist && b.hist[b.hist.length - 1];
+    if (!h) return null;
+    return h.profit != null ? h.profit : h.cash;
+  };
+
+  UI.divSwitch = (g, b) => {
+    V().ensure(b);
+    if (V().isFarm(b)) {
+      const cur = b.farmView || 'cows';
+      return `<div class="card" id="divSwitch"><div class="small mute">Farm sides</div><div class="btns">${TG.CONFIG.v17.farmAreas.map((a) => UI.btn(`${a.icon} ${a.name}`, 'farmView', a.id, 'sm' + (cur === a.id ? ' pri' : ''))).join('')}</div></div>`;
+    }
+    const s = V().spec(b); if (!s) return '';
+    const view = (b.div2 && b.div2.view) || 'main';
+    const open = b.div2 && b.div2.open;
+    return `<div class="card" id="divSwitch"><div class="small mute">Divisions</div><div class="btns">
+      ${UI.btn(`${TG.B.def(b).icon} ${esc(s.main)}`, 'divView', 'main', 'sm' + (view === 'main' ? ' pri' : ''))}
+      ${UI.btn(`${s.icon} ${esc(s.name)}${open ? '' : ' (closed)'}`, 'divView', 'div2', 'sm' + (view === 'div2' ? ' pri' : ''))}
+    </div></div>`;
+  };
+  UI.A.divView = (v) => { const b = biz(); V().ensure(b); if (b.div2) b.div2.view = v; UI.refresh(); };
+  UI.A.farmView = (v) => { const b = biz(); b.farmView = v; UI.refresh(); };
+
+  UI.div2Panel = (g, b) => {
+    const s = V().spec(b); if (!s) return '';
+    const d = V().ensure(b);
+    if (!d.open) {
+      const cost = V().setupCost(g, b);
+      return `<div class="card" id="div2Closed"><h3 style="margin-top:0">${s.icon} ${esc(s.name)} ${UI.tipBtn('d2h' + b.id)}</h3>${UI.tipLine('d2h' + b.id, s.help)}
+        <div class="tiles">${UI.tile('d2s' + b.id, '💵', m(cost), 'Setup cost', '', 'Pay once to open this side. Then hire its staff and buy its gear.')}</div>
+        <div class="small">${esc(s.help)}</div>
+        <div class="btns">${UI.btn(`Open ${esc(s.name)} · ${m(cost)}`, 'div2Open', null, 'pri', g.cash < cost)}</div></div>`;
+    }
+    const last = d.last || {};
+    const cap = V().cap(g, b);
+    const mk = V().market(g, b); const ask = d.ask != null ? d.ask : mk;
+    const p = profitOf(b);
+    let o = `<div class="tiles">
+      ${UI.tile('d2p' + b.id, '💰', p == null ? '–' : (p >= 0 ? '+' : '−') + m(Math.abs(p)), 'Profit last month', p == null ? '' : p >= 0 ? 'g' : 'r', 'Whole business profit after wages, supplies, rent and fees. Matches the monthly money report.')}
+      ${UI.tile('d2r' + b.id, '🛒', m(last.rev || 0), 'This division revenue', '', 'Sales or fees from this division only. Tap for the rest.')}
+      ${UI.tile('d2c' + b.id, '📊', Math.round(cap.cap).toLocaleString(), 'Can handle', cap.cap < 1 ? 'r' : 'g', 'Limited by this division’s staff and gear.')}
+      ${UI.tile('d2d' + b.id, '🧲', Math.round(last.demand || V().demand(g, b)).toLocaleString(), s.engine === 'jobs' ? 'Quotes waiting' : 'Wanted', '', 'Customers or quotes at your price.')}
+    </div>`;
+    o += `<div class="card"><h3 style="margin-top:0">${s.icon} ${esc(s.name)} ${UI.tipBtn('d2n' + b.id)}</h3>${UI.tipLine('d2n' + b.id, s.help)}
+      <div class="small">${esc(d.note || s.help)}</div>
+      <div class="btns">${UI.btn(d.paused ? '▶ Resume this division' : '⏸ Pause this division', 'div2Pause', null, 'sm')}${UI.btn(b.mainOn === false ? '▶ Resume main' : '⏸ Pause main', 'mainPause', null, 'sm')}${UI.btn('⚡ Quick setup this division', 'div2Quick', null, 'sm pri')}</div></div>`;
+    // price
+    o += `<div class="card"><h3>🏷️ Price ${UI.tipBtn('d2pr' + b.id)}</h3>${UI.tipLine('d2pr' + b.id, 'Above market, fewer customers. Below market, more customers but less each.')}
+      <div class="pricebox"><span class="mk">📉 Market ${m(mk)}</span><span class="mk">🏷️ You ${d.ask != null ? m(ask) : 'follow market'}</span></div>
+      <div class="row" style="margin-top:8px"><input type="number" id="d2Ask" min="1" value="${Math.round(ask)}">${UI.btn('✅ Set', 'd2AskSet', null, 'sm pri')}${UI.btn('= Market', 'd2AskMkt', null, 'sm')}</div></div>`;
+    // stock
+    if (s.stock) {
+      const unit = s.stock.unitCost * g.world.priceIdx; const q = V().suggestStock(b) || 10;
+      const h = TG.D.handler(g, b, 'stock');
+      o += `<div class="card"><h3>${s.stock.icon} ${esc(s.stock.label)}</h3>
+        <div class="tiles">${UI.tile('d2st' + b.id, '📦', Math.round(d.stock || 0).toLocaleString() + '/' + V().stockCap(b), 'On hand', (d.stock || 0) < 2 ? 'r' : 'g', 'This division’s own supplies.')}</div>
+        <div class="small">${h ? `🤖 ${esc(h.label)} can reorder.` : '🙋 No manager: you buy supplies yourself.'} ${m(unit)} each.</div>
+        <div class="row"><input type="number" id="d2Qty" min="1" value="${q}"><span class="small" id="d2QtyTot">${q} × ${m(unit)} = ${m(q * unit)}</span>${UI.btn('Buy', 'd2BuySt', null, 'sm pri')}</div></div>`;
+    }
+    // jobs
+    if (s.engine === 'jobs') {
+      o += `<div class="card"><h3>📝 Quotes</h3>${(d.offers || []).length ? d.offers.map((q) => `<div class="ev"><div class="row sp"><b>${esc(q.name)}</b><span>${m(q.value)}</span></div><div class="small">${q.months} month(s) · needs ${q.crew} people${q.qty && b.type === 'brand' ? ` · ${q.qty} pieces` : ''}</div><div class="btns">${UI.btn('Accept', 'd2Acc', q.id, 'xs pri')}${UI.btn('Decline', 'd2Dec', q.id, 'xs')}</div></div>`).join('') : '<div class="mute">No quotes waiting. Next Month brings new ones.</div>'}</div>`;
+      o += `<div class="card"><h3>🔨 Jobs underway</h3>${(d.jobs || []).length ? d.jobs.map((j) => `<div class="irow"><span class="lb">${esc(j.name)}</span><span class="vl">${j.left} mo · ${m(j.value)}</span></div>`).join('') : '<div class="mute">None.</div>'}</div>`;
+    }
+    if (s.engine === 'members') o += `<div class="card"><h3>📄 Clients</h3><div class="big">${Math.round(d.members || 0)}</div><div class="mute">On a monthly retainer.</div></div>`;
+    // staff / gear snapshot
+    o += `<div class="card"><h3>👥 This division’s people</h3>${Object.keys(s.roles).map((r) => `<div class="irow"><span class="lb">${esc(s.roles[r].label)}</span><span class="vl">${V().staffOf(b, r).length}</span>${UI.btn('Hire', 'hireRole', r, 'xs')}</div>`).join('')}</div>`;
+    o += `<div class="card"><h3>🛠️ This division’s gear</h3>${(s.equip || []).map((ed) => { const n = TG.E.count(b, ed.id); const pr = TG.E.price(g, b, ed.id, 'standard'); return `<div class="irow"><span class="lb">${esc(ed.label)}</span><span class="vl">${n} · ${m(pr)} each</span>${UI.btn('Buy', 'eqBuy', ed.id, 'xs')}</div>`; }).join('')}</div>`;
+    // upgrades
+    o += `<div class="card"><h3>⬆️ Division upgrades</h3>${(s.upgrades || []).map((up) => { const have = d.ups[up.id]; const cost = Math.round(up.cost * g.world.priceIdx); return `<div class="ev"><div class="row sp"><b>${esc(up.label)}</b><span>${have ? 'Owned' : m(cost)}</span></div><div class="small">${esc(up.txt)}${up.monthly ? ` · ${m(up.monthly * g.world.priceIdx)}/mo` : ''}</div>${have ? '' : `<div class="btns">${UI.btn('Buy', 'd2Up', up.id, 'xs pri', g.cash < cost)}</div>`}</div>`; }).join('')}</div>`;
+    return o;
+  };
+
+  UI.farmPanel = (g, b) => {
+    const view = b.farmView || 'cows';
+    const a = TG.CONFIG.v17.farmAreas.find((x) => x.id === view) || TG.CONFIG.v17.farmAreas[0];
+    const A = b.farm && b.farm.areas && b.farm.areas[view];
+    const p = profitOf(b);
+    let o = `<div class="tiles">
+      ${UI.tile('fmp' + b.id, '💰', p == null ? '–' : (p >= 0 ? '+' : '−') + m(Math.abs(p)), 'Profit last month', p == null ? '' : p >= 0 ? 'g' : 'r', 'Farm profit after every cost. Matches the monthly money report.')}
+      ${UI.tile('fma' + b.id, a.icon, A ? Math.round(A.acres) : 0, a.name + ' acres', '', a.help)}
+      ${UI.tile('fms' + b.id, '🌱', A ? U.pct(A.soil || 0) : '–', 'Soil', A && A.soil < 0.5 ? 'y' : 'g', 'Soil sets yield. Spray when it drops.')}
+    </div>`;
+    o += `<div class="card"><h3 style="margin-top:0">${a.icon} ${esc(a.name)}</h3><div class="small">${esc(a.help)}</div>
+      <div class="btns">${UI.btn('🗺️ Land: move acres', 'tab', 'biz:model', 'sm')}</div></div>`;
+    if (view === 'orchard') {
+      const st = b.stand || {};
+      if (!st.open) {
+        const cost = Math.round(TG.CONFIG.v17.stand.setup * g.world.priceIdx);
+        o += `<div class="card"><h3>🧺 Farm stand</h3><div class="small">Sell some fruit and crops to visitors in harvest months. Setup ${m(cost)}. Price each is in the setup; total is ${m(cost)}.</div>
+          <div class="btns">${UI.btn(`Open stand · ${m(cost)}`, 'standOpen', null, 'pri', g.cash < cost)}</div></div>`;
+      } else o += `<div class="card"><h3>🧺 Farm stand</h3><div class="small">${esc(st.note || 'Open. Sells a share of the harvest at a higher price.')}</div></div>`;
+    }
+    return o;
+  };
+
+  UI.A.div2Open = () => { const r = V().open(TG.G, biz()); UI.toast(r.ok ? 'Division opened. Hire staff and buy gear.' : r.msg, !r.ok); UI.refresh(); };
+  UI.A.div2Quick = () => { V().quick(TG.G, biz()); UI.toast('Bought starter gear, hired people, filled supplies if cash allowed.'); UI.refresh(); };
+  UI.A.div2Pause = () => { const b = biz(); V().setDiv2(b, !!(b.div2 && b.div2.paused)); UI.refresh(); };
+  UI.A.mainPause = () => { const b = biz(); V().setMain(b, b.mainOn === false); UI.refresh(); };
+  UI.A.d2AskSet = () => { const v = UI.num('d2Ask', 0); if (!(v > 0)) return UI.toast('Type a price.', true); V().setPrice(biz(), v); UI.refresh(); };
+  UI.A.d2AskMkt = () => { V().setPrice(biz(), null); UI.refresh(); };
+  UI.A.d2BuySt = () => { const b = biz(); const q = Math.max(1, Math.round(UI.num('d2Qty', 1))); const got = V().buyStock(TG.G, b, q); UI.toast(got ? `Bought ${got}.` : 'Could not buy.', !got); UI.refresh(); };
+  UI.A.d2Acc = (id) => { const r = V().accept(TG.G, biz(), id, 'You'); UI.toast(r.ok ? 'Job accepted.' : r.msg, !r.ok); UI.refresh(); };
+  UI.A.d2Dec = (id) => { V().decline(biz(), id); UI.refresh(); };
+  UI.A.d2Up = (id) => { const r = V().buyUp(TG.G, biz(), id); UI.toast(r.ok ? r.txt : r.msg, !r.ok); UI.refresh(); };
+  UI.A.standOpen = () => { const r = V().openStand(TG.G, biz()); UI.toast(r.ok ? 'Farm stand opened.' : r.msg, !r.ok); UI.refresh(); };
+
+  // wrap business screen: switcher on top, division body when selected
+  const bizd0 = UI.screens.bizd;
+  UI.screens.bizd = () => {
+    const g = TG.G, b = biz(); if (!b) return bizd0();
+    V().ensure(b);
+    const html = bizd0();
+    const t = UI.curTab('biz', 'overview');
+    if (t !== 'overview') {
+      return html.replace(/(<div class="tabs">)/, UI.divSwitch(g, b) + '$1');
+    }
+    const view = V().isFarm(b) ? 'farm' : ((b.div2 && b.div2.view) || 'main');
+    if (view === 'div2') {
+      const d = TG.B.def(b);
+      const tabs = [['overview', '📋 Now'], ['rep', '📊 Reports'], ['staff', '👥 Staff'], ['mgr', '🧑‍💼 Manager'], ['equip', '🛠️ Gear'], ['upg', '⬆️ Upgrades'], ['mkt', '📣 Ads']];
+      if (TG.UI.modelPanel[d.model]) tabs.splice(2, 0, ['model', TG.UI.modelPanel[d.model].label]);
+      tabs.push(['own', '🔑 Owner']);
+      return `<div class="row sp"><h2>${d.icon} ${esc(b.name)}</h2>${UI.btn('◀ All', 'go', 'biz', 'sm')}</div>${UI.divSwitch(g, b)}${UI.tabs('biz', tabs)}${UI.div2Panel(g, b)}`;
+    }
+    if (view === 'farm') {
+      return html.replace(/(<div class="tabs">)/, UI.divSwitch(g, b) + '$1').replace(/(<div class="tiles">)/, UI.farmPanel(g, b) + '$1');
+    }
+    return html.replace(/(<div class="tabs">)/, UI.divSwitch(g, b) + '$1');
+  };
+
+  // hide the old v16 slider card
+  UI.sideCard = () => '';
+
+  // profit labels on home tiles
+  const card0 = UI.bizCard;
+  UI.bizCard = (b) => {
+    let o = card0(b);
+    o = o.replace('Cash made last month', 'Profit last month');
+    return o;
+  };
+
+  const help0 = UI.bizHelp;
+  UI.bizHelp = (g, k) => {
+    let o = help0(g, k);
+    const H = TG.CONFIG.v12.help[k] || {};
+    if (H.streams) o = o.replace('<h4>💸 Main costs</h4>', `<h4>🔀 Two divisions</h4><ul class="plain small">${H.streams.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><h4>💸 Main costs</h4>`);
+    return o;
+  };
+
+  const showNotes = () => {
+    const g = TG.G; if (!g || !g.v17notes || !g.v17notes.length || document.getElementById('modal')) return;
+    const notes = g.v17notes; g.v17notes = null; UI.save();
+    UI.modal('🆕 Game updated (v17)', `<div class="card">${notes.map((n) => `<div class="ev info">${esc(n)}</div>`).join('')}<div class="btns">${UI.btn('OK', 'closeModal', null, 'pri')}</div></div>`);
   };
   const r0 = UI.render; UI.render = () => { r0(); try { showNotes(); } catch (e) { console.error(e); } };
 })();

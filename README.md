@@ -113,6 +113,16 @@ Progress autosaves after every month and every tap, and again when the app is hi
 - **Fix:** 2.5 seconds after start, the boot load fallback no longer swaps the live game for the saved copy.
 - **Tests:** `test/v10.test.js` (rules), `test/v10-ui.test.js` (browser checks at 375 and 1280 px), and `tools/playtest/personas10.js` (5 kid personas plus the "how it should work" checklist, written to `tools/playtest/log10.txt`). `tools/upg-calib.js` prints the payback for each upgrade, and `tools/audit10-table.txt` holds the balance audit.
 
+## Version 17 highlights (real second divisions)
+
+- **A second division, not a slider.** Every business can open a second side of the company. It has its own setup cost, staff, gear or space, customers, price, upgrades and money-report lines. The v16 Steady / Push / Off control is gone. A v16 save opens with the second division still closed, and a one-time note explains the change.
+- **The 18 pairs:** cafe + catering kitchen; food truck + event catering; bakery + wholesale bakery; salon + spa rooms; car wash + mobile detailing; lawn care + snow and landscape design; auto repair + inspections and towing; gym + training studio; farm keeps cows, crops and orchard, plus an optional farm stand; freight + warehousing; clothing brand + custom orders; hotel + events venue; law firm + retainer practice; clinic + urgent care and wellness; construction + home service; factory + contract manufacturing; tech + client services; franchise + supply distribution.
+- **Play:** a switcher sits at the top of each business. Either division can be paused. GM, HR and the people manager cover both sides. Without a manager, supplies and job quotes wait for you.
+- **Profit first:** business tiles, the home list, reports and sale screens lead with profit after wages, supplies, rent, loan payments and fees. Revenue stays secondary.
+- **Balance:** orchard, freight and cafe careful play were the weak spots. Reckless play still fails.
+- **Saves:** v16 games upgrade on their own. The offline cache is `tycoon-app-v17`.
+- **Tests:** `test/v17.test.js`. `tools/div-check-v17.txt` is the main / second / both check.
+
 ## Version 16 highlights (each business plays differently)
 
 - **Two ways to get paid.** Every business keeps its main line (drinks, washes, loads, rooms, subscriptions, harvest) and adds a second line with its own control on the Now tab. The card shows the expected money, the cost, and the odds of a miss before you switch it. Steady is the sensible setting. Push can fall through. Off turns that line off.
