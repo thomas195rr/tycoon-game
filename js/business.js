@@ -466,6 +466,7 @@
   // the business is CLOSED (no sales) but wages, rent and bills keep coming. Idle staff may quit or stick around.
   B.shutCheck = (g, b, ctx) => {
     const st = b.stock; if (!TG.ST.def(b) || !st) { b.shut = 0; ctx.closed = null; return; }
+    if (b.mainOn === false) { b.shut = 0; ctx.closed = null; return; } // v17: paused main side is not a closed shop
     const empty = (st.qty || 0) < 1 && (st.usedM || 0) < 0.5 && (st.inM || 0) < 0.5;
     const wanted = (ctx.demand || 0) > 0.5 && !b.licensePending; // off-season with no customers is not 'closed'
     if (empty && wanted) {

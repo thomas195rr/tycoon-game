@@ -38,7 +38,8 @@
       ${UI.irow('crLim', L[0], 'Held back by: ' + L[1], null, L[2])}</div>`;
     const books = c.last || {};
     o += `<div class="card" id="crBooks"><h3>💵 How the street made money</h3>
-      <div class="tiles">${UI.tile('crSold', '🛒', m(books.rev || 0), 'Sold', (books.rev || 0) > 0 ? 'g' : '', 'Street cash from sales last month.')}
+      <div class="tiles">${UI.tile('crPf', '💰', m((books.rev || 0) - (books.cost || books.cogs || 0) - (books.wages || 0)), 'Profit last month', ((books.rev || 0) - (books.cost || 0)) >= 0 ? 'g' : 'r', 'Street sales minus goods, crew and other street costs. Cleaning fees are extra.')}
+      ${UI.tile('crSold', '🛒', m(books.rev || 0), 'Revenue', (books.rev || 0) > 0 ? 'g' : '', 'Street cash from sales last month.')}
       ${UI.tile('crHeat2', '🚨', (books.heatDelta > 0 ? '+' : '') + (books.heatDelta != null ? books.heatDelta.toFixed(1) : '0'), 'Heat change', (books.heatDelta || 0) > 2 ? 'r' : 'g', 'Sales, crew and turf add heat. Lookouts and time cool it.')}</div>
       <div class="small">Buy stock on 📦 Goods (price each and the total show before you pay). Cooks make it cheaper once you have a workshop. Clean profit on 🧼, not the whole pile. A street boss can buy and replace crew for you.</div></div>`;
     o += UI.fold ? UI.fold('crWork', '💪 Crew workload', workCard(g, c, CR)) : workCard(g, c, CR);
